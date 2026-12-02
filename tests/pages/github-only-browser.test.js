@@ -25,7 +25,7 @@ test('GitHub Pages fiction state survives browser tabs, saves and imports backup
  const artifact=path.join(__dirname,'../../artifacts/fabos-github-only');fs.mkdirSync(artifact,{recursive:true});
  try{
   browser=await chromium.launch({executablePath:process.env.HUMBEL_CHROMIUM_PATH||undefined,args:['--no-sandbox']});
-  for(const viewport of [{width:1280,height:850},{width:390,height:844}]){
+  for(const viewport of [{width:1280,height:850},{width:1024,height:768},{width:390,height:844}]){
    const context=await browser.newContext({viewport,locale:'de-DE',timezoneId:'Europe/Berlin',acceptDownloads:true});
    const first=await context.newPage();const errors=[];first.on('pageerror',e=>errors.push(e.message));
    await first.goto(url+'/fertigung.html?role=master');
@@ -63,6 +63,45 @@ test('GitHub Pages fiction state survives browser tabs, saves and imports backup
    await second.waitForFunction(()=>window.__FABOS_COCKPIT_READY===true);
    await second.getByRole('button',{name:'Betriebsaufträge'}).click();
    assert.equal(await second.locator('#orderCards article').count(),51);
+   const fromCockpit=await second.evaluate(()=>{
+    const {data}=window.FABOS_BROWSER_WORKSPACE.load();
+    return data.orders.map(order=>data.operations.find(op=>op.order_id===order.id&&op.state==='running'&&op.good_qty<order.ba_quantity)).find(Boolean);
+   });
+   assert(fromCockpit);
+   await second.getByRole('link',{name:'Weitere Module'}).click();
+   await second.waitForFunction(()=>window.__FABOS_PAGES_READY||window.__FABOS_PAGES_ERROR);
+   assert.equal(await second.evaluate(()=>window.__FABOS_PAGES_ERROR),undefined);
+   const standby=second.locator('header').getByRole('button',{name:'Zur Pause abmelden'});
+   assert.equal(await standby.count(),1);
+   assert.equal(await second.locator('#view').getByRole('button',{name:'Zur Pause abmelden'}).count(),0);
+   await standby.click();
+   await second.reload();
+   await second.waitForFunction(()=>window.__FABOS_PAGES_READY);
+   await second.locator('header').getByRole('button',{name:'Aus Pause zurückmelden'}).click();
+   await second.locator(`#view button[onclick="setProductionSubTab('orders')"]`).click();
+   assert.equal(await second.evaluate(()=>state.productionOrders.find(order=>order.ba_number==='BA-900001')?.status),'queued');
+   await second.locator('[data-production-order-id="'+fromCockpit.order_id+'"] button.production-order-link').first().click();
+   const plus=second.locator('#view').getByRole('button',{name:/Gutteile \+1/}).first();
+   await plus.click();
+   await second.waitForFunction(({id,good_qty})=>window.FABOS_BROWSER_WORKSPACE.load().data.operations.find(op=>op.id===id).good_qty===good_qty+1,fromCockpit);
+   assert.equal(await second.evaluate(id=>window.FABOS_BROWSER_WORKSPACE.load().data.operations.find(op=>op.id===id).good_qty,fromCockpit.id),fromCockpit.good_qty+1);
+   await second.getByRole('link',{name:'Maschinenbelegung & OP-Plan'}).click();
+   await second.waitForFunction(()=>window.__FABOS_COCKPIT_READY);
+   await second.locator('[data-machine="'+fromCockpit.machine_id+'"]').click();
+   assert.match(await second.locator('#machineDetail').innerText(),new RegExp((fromCockpit.good_qty+1)+' / \\d+ Gutteile'));
+   await second.goto(url+'/fertigung.html?role=lead&department=VZ');
+   await second.waitForFunction(()=>window.__FABOS_COCKPIT_READY);
+   const leadLabel=await second.locator('#roleLabel').innerText();
+   assert.match(leadLabel,/Abteilungsleitung Verzahnerei/);
+   await second.getByRole('link',{name:'Weitere Module'}).click();
+   await second.waitForFunction(()=>window.__FABOS_PAGES_READY);
+   const lead=await second.evaluate(()=>({name:currentUser.name,role:currentUser.role,departments:getManagedDepartmentIds()}));
+   assert(leadLabel.startsWith(lead.name+' · '));
+   assert.equal(lead.role,'department_admin');
+   assert.equal(lead.departments.length,1);
+   await second.getByRole('link',{name:'Maschinenbelegung & OP-Plan'}).click();
+   await second.waitForFunction(()=>window.__FABOS_COCKPIT_READY);
+   assert.equal(await second.locator('#roleLabel').innerText(),leadLabel);
    await second.goto(url+'/index.html');
    assert.match(await second.locator('main').innerText(),/keine echte Benutzeranmeldung|kein passwortgeschützter Login/i);
    await second.screenshot({path:path.join(artifact,viewport.width+'-github-pages.png')});

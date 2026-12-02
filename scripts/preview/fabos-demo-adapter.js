@@ -39,9 +39,26 @@ function buildDemoPreview(baseRows) {
     optimal_stock:stock+2,ordered:false,ordered_qty:0,is_borrowed:false
   }));
 
+  projectProductionRows(rows, data);
+  // Never leave fixtures from the original unrelated four test orders behind.
+  rows.production_station_events = [];
+  rows.production_order_history = [];
+  rows.production_counts = [];
+  rows.production_order_checklist = [];
+  return { data, rows };
+}
+// Self-contained so the static Pages bootstrap uses the same mapping at runtime.
+function projectProductionRows(rows, data) {
+  rows.employees = [rows.employees[0], ...data.employees.map(employee => ({...employee}))];
   const current = new Map();
+  const byOrder = new Map(), employees = new Map(data.employees.map(e => [e.id, e]));
+  for (const op of data.operations) {
+    const list = byOrder.get(op.order_id) || [];
+    list.push(op); byOrder.set(op.order_id, list);
+  }
   for (const order of data.orders) {
-    const ops = data.operations.filter(op => op.order_id === order.id);
+    const ops = byOrder.get(order.id) || [];
+    if (!ops.length) continue;
     const active = ops.find(op => op.state === 'running');
     const closed = ops[ops.length - 1];
     current.set(order.id, active || ops.find(op=>op.state === 'queued') || closed);
@@ -70,7 +87,7 @@ function buildDemoPreview(baseRows) {
     created_at: op.planned_start, updated_at: data.as_of,
   }));
   rows.production_order_employees = [...current.values()].map(op => {
-    const e = data.employees.find(x => x.id === op.assigned_employee_id);
+    const e = employees.get(op.assigned_employee_id);
     return {id: 'demo-staff-' + op.id,order_id: op.order_id,
       employee_id:e.id,employee_name:e.display_name,personnel_no:e.personnel_no,
       role:'worker',sort_order:1,active:true,created_at:op.planned_start,updated_at:data.as_of};
@@ -80,12 +97,7 @@ function buildDemoPreview(baseRows) {
     order_employee_id:'demo-staff-' + op.id,good_qty:op.good_qty,
     created_at:op.planned_start,updated_at:data.as_of
   }));
-  // Never leave fixtures from the original unrelated four test orders behind.
-  rows.production_station_events = [];
-  rows.production_order_history = [];
-  rows.production_counts = [];
-  rows.production_order_checklist = [];
-  return { data, rows };
+  return rows;
 }
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderDemoPlan(data){
@@ -107,4 +119,4 @@ function renderDemoPlan(data){
   }).join('');
   return '<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FABOS · Synthetische Maschinenbelegung</title><style>body{font:15px system-ui;background:#f3f7fc;color:#14304a;margin:2rem}h1{color:#091e37}a{color:#0871dc}table{width:100%;border-collapse:collapse;background:white}th,td{border-bottom:1px solid #dce5f1;padding:10px;text-align:left;vertical-align:top}th{background:#eaf1fa}details{background:white;margin:14px 0;border:1px solid #dce5f1;border-radius:8px;padding:14px}summary{cursor:pointer}summary:focus-visible{outline:3px solid #0871dc}.scroll{overflow-x:auto}aside{background:#fff2c8;padding:12px;border-radius:8px}</style><h1>FABOS – Maschinenbelegung und OP-Vorschau (nur Demo)</h1><aside>Alle Personen, Aufträge und Zeitbuchungen sind synthetisch. Keine Original-Firmendaten. Diese Übersicht ist ein lesbarer Demo-Plan, keine echte PlanOS-/RPC-Maschinenplanung. Die Fertigungszähler der Testvorschau verwenden eine lokale Browserfixture und werden nicht gemeinsam auf einem Server gespeichert.</aside><p><a href="/">Zur Testanwendung</a> · Bezugszeit: '+esc(displayDate(data.as_of))+' · '+data.departments.length+' Abteilungen · '+data.employees.length+' fiktive Personen · '+data.orders.length+' BA · '+data.operations.length+' OP</p><h2>Maschinen: aktueller und nächster Auftrag</h2><div class="scroll"><table><thead><tr><th>Abteilung</th><th>Maschine</th><th>Jetzt laufend</th><th>Nächster Auftrag</th></tr></thead><tbody>'+machineRows+'</tbody></table></div><h2>Alle Betriebsaufträge mit OP-Folge, Rüst- und Stückzeit</h2>'+orderRows+'</html>';
 }
-module.exports={buildDemoPreview,renderDemoPlan};
+module.exports={buildDemoPreview,renderDemoPlan,projectProductionRows};

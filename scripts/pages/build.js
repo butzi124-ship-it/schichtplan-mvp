@@ -3,7 +3,8 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {rowsByTable,installSupabaseMock}=require('../../tests/helpers/supabase-mock');
-const {buildDemoPreview,renderDemoPlan}=require('../preview/fabos-demo-adapter');
+const {buildDemoPreview,renderDemoPlan,projectProductionRows}=require('../preview/fabos-demo-adapter');
+const {sharedDemoCounts}=require('./shared-counts');
 const ROOT=path.resolve(__dirname,'../..');
 const DIST=path.join(ROOT,'dist-pages');
 function copyDir(dir){
@@ -49,12 +50,32 @@ function build(){
  for(const machine of data.machines)machine.name=visibleName(machine.name);
  for(const order of data.orders)order.ba_number=visibleName(order.ba_number);
  for(const op of data.operations)op.machine=visibleName(op.machine);
- const mock=`(${installSupabaseMock.toString()})(${JSON.stringify(rows)});window.__PREVIEW_ACTORS=${JSON.stringify(actors)};window.__PREVIEW_ACTOR=${JSON.stringify(actor)};window.__PREVIEW_DEMO=true;window.__PREVIEW_ONLINE=true;const _make=window.supabase.createClient;window.supabase.createClient=(...args)=>({..._make(...args),rpc:async()=>({data:null,error:{code:'42501',message:'No shared database in this browser-only preview'}})});`;
+ const mock=`(()=>{const rows=${JSON.stringify(rows)},seed=${JSON.stringify(data)},workspace=window.FABOS_BROWSER_WORKSPACE,data=workspace.load()?.data||seed;
+  const actors=${JSON.stringify(actors)},params=new URLSearchParams(location.search),requested=params.get('role');
+  const role=['master','admin','lead','employee'].includes(requested)?requested:'admin';
+  (${projectProductionRows.toString()})(rows,data);
+  for(const tool of rows.tools){tool.t_number=tool.t_number.replace(/^DEMO-/,'');tool.article_no=tool.article_no.replace(/^DEMO-/,'');}
+  const defaultDept=data.departments.find(d=>d.code==='FR');
+  const dept=data.departments.find(d=>d.code===params.get('department'))||defaultDept;
+  const person=role==='lead'?data.employees.find(e=>e.id===dept.leader_employee_id)
+    :role==='employee'?(data.employees.find(e=>e.id===params.get('employee')&&e.role==='employee')||data.employees.find(e=>e.department_id===defaultDept.id&&e.role==='employee')):null;
+  const actor=person?{role:person.role,uid:person.id,name:person.display_name}:actors.admin;
+  if(person)rows.employees.find(e=>e.id===person.id).auth_user_id=actor.uid;
+  (${installSupabaseMock.toString()})(rows);window.__PREVIEW_ACTORS=actors;window.__PREVIEW_ACTOR=actor;
+  window.__FABOS_PAGES_EXPECTED={employees:rows.employees.length,orders:rows.production_orders.length};
+  const make=window.supabase.createClient;
+  window.supabase.createClient=(...args)=>{
+   const client=make(...args);
+   return {...client,from:(${sharedDemoCounts.toString()})(client,workspace,seed,rows,actor,
+    ()=>document.querySelector('.fab-personal-pause')?.dataset.paused==='true'),
+    rpc:async()=>({data:null,error:{code:'42501',message:'No shared database in this browser-only preview'}})};
+  };
+ })();window.__PREVIEW_DEMO=true;window.__PREVIEW_ONLINE=true;`;
  fs.writeFileSync(path.join(DIST,'pages-bootstrap.js'),mock);
  let html=fs.readFileSync(path.join(ROOT,'schichtplan_mvp.html'),'utf8');
  const replaced = [
   ['<script src="https://cdn.tailwindcss.com"></script>','<link rel="stylesheet" href="./tests/fixtures/app-tailwind.css">'],
-  ['<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>','<script src="./pages-bootstrap.js"></script>'],
+  ['<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>','<script src="./browser-workspace.js"></script><script src="./pages-bootstrap.js"></script>'],
  ];
  for(const [before,after] of replaced){if(!html.includes(before))throw Error('Expected HTML dependency not found');html=html.replace(before,after);}
  html=html.replace(/window.SUPABASE_URL = "[^"]+";/,'window.SUPABASE_URL = "https://invalid.example";');
@@ -63,12 +84,14 @@ function build(){
  html=html.replace('<title>Humbel-App</title>','<title>FABOS</title>').replace(/(<h1 class="text-2xl font-bold">\s*)Humbel-App/,'$1FABOS');
  html=html.replace('<section id="loginBox"','<section style="display:none!important" id="loginBox"');
  html=hideInternalNames(html);
- html=html.replace('</body>','<script src="./pages-boot.js"></script></body>');
+ html=html.replace('</head>','<link rel="stylesheet" href="./css/pages-pause.css"></head>');
+ html=html.replace('</body>','<script src="./demo-pause.js"></script><script src="./pages-boot.js"></script></body>');
  fs.writeFileSync(path.join(DIST,'app.html'),html);
  fs.copyFileSync(path.join(ROOT,'scripts/pages/role-login.html'),path.join(DIST,'index.html'));
  fs.writeFileSync(path.join(DIST,'schichtplan_mvp.html'),'<!doctype html><html lang="de"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./index.html"><title>FABOS</title><p>FABOS-Testanmeldung: <a href="./index.html">Weiter zur Rollenwahl</a></p></html>');
  fs.copyFileSync(path.join(ROOT,'scripts/pages/fertigung.html'),path.join(DIST,'fertigung.html'));
  fs.copyFileSync(path.join(ROOT,'scripts/pages/demo-ui-client.js'),path.join(DIST,'demo-ui-client.js'));
+ fs.copyFileSync(path.join(ROOT,'scripts/pages/demo-pause.js'),path.join(DIST,'demo-pause.js'));
  fs.copyFileSync(path.join(ROOT,'scripts/pages/browser-workspace.js'),path.join(DIST,'browser-workspace.js'));
  fs.writeFileSync(path.join(DIST,'demo-dataset.js'),'window.__FABOS_DEMO_DATA='+JSON.stringify(data)+';');
  fs.copyFileSync(path.join(ROOT,'scripts/pages/browser-boot.js'),path.join(DIST,'pages-boot.js'));
@@ -79,7 +102,7 @@ function build(){
  fs.writeFileSync(path.join(DIST,'maschinenbelegung.html'),plan);
  fs.writeFileSync(path.join(DIST,'.nojekyll'),'');
  // Public Pages must not ship real Supabase configuration, user passwords or live personal names.
- for(const name of ['index.html','schichtplan_mvp.html','app.html','fertigung.html','demo-dataset.js','demo-ui-client.js','browser-workspace.js','schichtplan_mvp.js','pages-bootstrap.js','pages-boot.js']){
+ for(const name of ['index.html','schichtplan_mvp.html','app.html','fertigung.html','demo-dataset.js','demo-ui-client.js','demo-pause.js','browser-workspace.js','schichtplan_mvp.js','pages-bootstrap.js','pages-boot.js']){
   const data=fs.readFileSync(path.join(DIST,name),'utf8');
   if(/supabase\\.co|sb_publishable_|HUMBEL_PREVIEW_PASSWORDS|Lavdrim|Dashmir|Ardian/.test(data))throw Error('Forbidden production reference in published '+name);
  }

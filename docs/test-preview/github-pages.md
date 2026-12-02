@@ -92,3 +92,27 @@ Wenn künftig **50 gleichzeitig arbeitende Personen mit echten, gemeinsamen Date
 ### Ausstehende GitHub-Freigabe für die Online-Adresse
 
 Nach vollständiger grüner QA, Review und zulässigem Merge der gestapelten PRs: `Settings → Pages → Source: GitHub Actions` prüfen. Im Environment `github-pages` nur den freigegebenen Branch `main` erlauben. Dann in `Actions → FABOS GitHub Pages Testversion → Run workflow` den Branch `main` wählen und **erst nach ausdrücklicher Bestätigung** `deploy_approved` aktivieren. Ein Deploy ohne diese Voraussetzungen wird nicht ausgeführt. Alternativ steht schon vor der Veröffentlichung das erfolgreiche statische GitHub-Actions-Artefakt zum Download zur Verfügung.
+
+## Integrationsstand v0.20.23 (#71, erster Abschnitt)
+
+Cockpit und „Weitere Module“ laden die fiktiven Aufträge, den aktuellen bzw. nächsten
+OP je Auftrag und seine Gutmenge sowie die Personalzuordnung aus demselben lokalen Stand.
+Der vorhandene Gutteilzähler für laufende OP bucht +/-1 in diesen Stand zurück.
+Das Pausensymbol ist oben rechts und stellt ausschließlich einen persönlichen
+Demo-Status innerhalb des Tabs dar; es ist keine Arbeitszeitbuchung. Die gewählte
+Demo-Abteilung bzw. Person bleibt auf Links zwischen den Ansichten erhalten.
+Andere Geräte teilen den Stand nicht.
+
+| Bereich | Aktueller Stand der Integration |
+| --- | --- |
+| Cockpit: Maschinen, BA, OP | Lokaler Teststand; Anlage, Start und Abschluss im Cockpit. Ein aktueller bzw. nächster OP wird in die Modulansicht übernommen. Legacy-BA-Schreibaktionen sind noch nicht angebunden. |
+| Gutteilzähler | Im Cockpit und in der bestehenden Modulansicht für laufende Demo-OP; Leitungszähler auf eigene Abteilung begrenzt. Kein gemeinsames Ereignisprotokoll. |
+| Personal und Freigaben | Cockpit-Änderungen an Personal werden als Testdaten geladen; Freigaben sind nur im Cockpit angebunden. |
+| Schichtplanung | Bestehende Ansichten vorhanden; Schichtpfade und Leitungsrechte noch nicht als gemeinsamer Demo-Ablauf abgenommen. |
+| Werkzeuge, Lager, Prüf- und Lernfunktionen | Bestehende UI/Fixtures, nicht als modulübergreifend persistente Abläufe abgenommen. Nicht angebundene RPCs liefern weiter keinen Erfolg. |
+| Gesamter OP-Plan | Statische Ausgangsdaten; Änderungen im Cockpit werden hier noch nicht übernommen. |
+
+Die Browserprüfung führt den Wechsel vom Cockpit zur Modulansicht, die persönliche
+Pausensteuerung samt Neuladen und die Gutteilbuchung zurück ins Cockpit auf Desktop,
+Tablet und 390-px-Ansicht aus. Keine Produktivlogik, echte Konten oder Referenzbilder
+geändert. Veröffentlichung und Review bleiben getrennte Entscheidungen.

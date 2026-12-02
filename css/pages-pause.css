@@ -1,0 +1,11 @@
+.fab-personal-pause { display:inline-grid; place-items:center; flex:0 0 auto; width:44px; height:44px; margin-inline-start:auto; border:1px solid #aebdd0; border-radius:8px; color:#0d4682; background:#fff; cursor:pointer; }
+.fab-personal-pause:focus-visible { outline:2px solid #0d4682; outline-offset:2px; }
+.fab-personal-pause[data-paused="true"] { color:#854d0e; background:#fef3c7; }
+.fab-personal-pause[data-paused="true"] .fab-pause-bars,
+.fab-personal-pause[data-paused="false"] .fab-resume-triangle { display:none; }
+.fab-topbar:has(.fab-personal-pause) { position:relative; padding-inline-end:68px; }
+.fab-topbar .fab-personal-pause { position:absolute; inset-block-start:12px; inset-inline-end:12px; }
+@media (max-width:800px) {
+  .h-app-header:has(.fab-personal-pause) :is(#sessionInfo,#app-menu-toggle) { order:1; }
+  .h-app-header:has(.fab-personal-pause) > a { order:2; }
+}

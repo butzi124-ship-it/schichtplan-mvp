@@ -55,9 +55,10 @@
  function save(snapshot){
   if(!valid(snapshot))throw Error('Ungültiger fiktiver Testdatenstand');
   const data=JSON.stringify(snapshot);
-  let persistent=false;
-  try{root.localStorage?.setItem(KEY,data);persistent=true;}catch{}
-  try{root.sessionStorage?.setItem(LEGACY,data);}catch{}
+  let persistent=false,tab=false;
+  try{if(root.localStorage){root.localStorage.setItem(KEY,data);persistent=true;}}catch{}
+  try{if(root.sessionStorage){root.sessionStorage.setItem(LEGACY,data);tab=true;}}catch{}
+  if(!persistent&&!tab)throw Error('Kein Browserspeicher verfügbar');
   return persistent;
  }
  function reset(){
@@ -85,7 +86,9 @@
   setTimeout(()=>URL.revokeObjectURL(url),0);
  }
  if(root.addEventListener)root.addEventListener('storage',event=>{
-  if(event.key===KEY&&root.location?.pathname?.endsWith('/fertigung.html'))root.location.reload();
+  if(event.key!==KEY||!(/\/(?:fertigung|app)\.html$/.test(root.location?.pathname||'')))return;
+  if(event.newValue===null){try{root.sessionStorage?.removeItem(LEGACY);}catch{}}
+  root.location.reload();
  });
  root.FABOS_BROWSER_WORKSPACE={KEY,LEGACY,KIND,valid,load,save,reset,encode,decode,download};
  if(typeof module!=='undefined'&&module.exports)module.exports=root.FABOS_BROWSER_WORKSPACE;

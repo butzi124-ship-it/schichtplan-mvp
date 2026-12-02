@@ -34,8 +34,12 @@
  }
   function redraw(){render();switchTab(state.tab);}
  const $=id=>document.getElementById(id);
+ const personalPause=window.FabosDemoPause.mount(document.querySelector('.fab-topbar'),actor.employee_id||'admin',()=>renderMachineDetail());
  $('roleLabel').textContent=actor.name+' · '+actor.role;
- $('appLink').href='./app.html?role='+(master?'admin':role);
+ const moduleParams=new URLSearchParams({role});
+ if(role==='lead')moduleParams.set('department',requestedDept.code);
+ if(role==='employee')moduleParams.set('employee',worker.id);
+ $('appLink').href='./app.html?'+moduleParams;
  $('asof').textContent='Planungsstand: '+fmt(data.as_of);
  if(role==='employee'){$('approvalNav').hidden=true;$('appLink').hidden=true;}
   if(!master)$('peopleNav').hidden=true;
@@ -144,6 +148,7 @@
  }
  function operationActions(op,m){
   if(!op)return '';
+  if(personalPause.isPaused())return '<p role="status">In Pause (Simulation). Für Testbuchungen zuerst zurückmelden.</p>';
   const order=byOrder.get(op.order_id),pred=op.predecessor_op_id&&data.operations.find(x=>x.id===op.predecessor_op_id);
   const canStart=op.state==='queued'&&(!pred||pred.state==='completed')&&!current(m);
   return '<div class="fab-action-row">'+
@@ -191,6 +196,7 @@
   emp.department_id=d.id;emp.department=d.name;changed();
  });
  $('machineDetail').addEventListener('click',event=>{
+  if(personalPause.isPaused())return;
   const b=event.target.closest('button');if(!b)return;const id=b.dataset.start||b.dataset.book||b.dataset.finish,op=data.operations.find(x=>x.id===id);
   if(!op)return;const o=byOrder.get(op.order_id),m=data.machines.find(x=>x.id===op.machine_id);
   if(role==='employee'&&op.department_id!==actor.department_id)return;
