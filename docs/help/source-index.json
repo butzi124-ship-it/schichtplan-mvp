@@ -1,5 +1,5 @@
 {
-  "schichtplan_mvp.js": "213221b598d228426ed0f1b3a74819eb3073d527855c50817b0b6f819e257763",
+  "schichtplan_mvp.js": "bea62ec77133c4564c1ce4ed0f4df485dfc004c78d76a84a1e3bfd689334d416",
   "schichtplan_mvp.html": "84d434f997b9b349ceb9b85f06d453d1e908bcc778a6cd88d9a8545110386f57",
   "js/app-shell.js": "0b82bccaec5a938ad7e8363da012097507e9f3e232c59960f98f23ff62ba0e76",
   "js/article-master.js": "db5e1bfcd4130dd8ee19bb9402455069f1af50b73c573aa0f965a1d20af742b7",
@@ -30,5 +30,6 @@
   "tests/helpers/supabase-mock.js": "26964fab6825325700abba975887d8e1ccbe7b29741fa9c5750a90257970a5eb",
   "css/pages-demo.css": "d781536ce37545440a1a86a5f11c54a3fb1770ccd6a804ed58276f9fbb6553d7",
   "css/shift-checklist-layout.css": "c9431e82a31e5a6d3ff91a362abc602faa430e1d41d4f7177198638b260c428f",
-  "scripts/pages/browser-workspace.js": "552f11f3a5a58fef066fdf157f9ca3da16102641e9b84673472789ed1842289c"
+  "scripts/pages/browser-workspace.js": "552f11f3a5a58fef066fdf157f9ca3da16102641e9b84673472789ed1842289c",
+  "css/pages-pause.css": "c6981df094a18adbff6f6019f4d4225d9ba7a75df9349f611a48063a2bc5f17d"
 }

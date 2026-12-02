@@ -120,7 +120,7 @@ const DEFAULT_TOOL_LABELS = [
 const DEFAULT_TOOL_MANUFACTURERS = ["SixSigma", "SFS", "THAA"];
 const DEFAULT_TOOL_HOLDERS = ["HSK 100", "HSK 63"];
 
-const APP_VERSION = "0.20.24";
+const APP_VERSION = "0.20.25";
 const PRODUCTION_COUNTER_VIEW_KEY = "humbel.productionCounterView";
 let productionCounterViewPreference = "";
 const INVENTORY_MODE_ENABLED = false;
@@ -135,6 +135,7 @@ const HUMBEL_COLORS = Object.freeze({
   border: "#d8e2ee",
 });
 const VERSION_LOG = [
+  {"version":"0.20.25","date":"2026-12-03 00:43","changes":["Geprüften Dokumentationsindex für Versionslog und Pausendarstellung der fiktiven GitHub-Pages-Demo aktualisiert. Keine Änderung an der Fachlogik."]},
   {"version":"0.20.24","date":"2026-12-02 23:06","changes":["Der bestehende OP-Plan liest den fiktiven Browser-Stand, zeigt Mengen und simulierte Freigaben und behält die gewählte Rolle beim Rücksprung zum Cockpit."]},
   {"version":"0.20.23","date":"2026-12-02 23:00","changes":["Fiktive Fertigungsdaten aus dem Cockpit werden von den weiteren Modulen beim Laden übernommen, einschließlich Aufträgen, OP-Mengen und Mitarbeiterzuordnungen; der vorhandene Gutteilzähler bucht für laufende Demo-OP zurück in denselben Browserstand.","Pausensymbol oben rechts für den fiktiven Browser-Arbeitsraum; keine echte Zeitbuchung."]},
   {"version":"0.20.22","date":"2026-11-24 07:41","changes":["GitHub-only Testfassung mit acht Abteilungen, 50 fiktiven Personen, 48 Maschinen, 50 BA und 277 OP als öffentliche GitHub Pages-Artefakte vorbereitet.","Fiktive Mengenbuchungen, Freigaben und Auftrags-/Personaländerungen werden im Browser dieses Geräts gespeichert und können als validierte JSON-Fantasiedaten gesichert, wieder eingelesen und zurückgesetzt werden.","Keine Railway-Abhängigkeit, keine Produktions-Supabase-Auth/DB/RLS-Schreibzugriffe, keine echten Loginberechtigungen und keine geräteübergreifende Zusammenarbeit; Pages-Veröffentlichung benötigt manuelle Freigabe nach grünen QA-Checks."]},
