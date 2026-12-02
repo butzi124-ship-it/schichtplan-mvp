@@ -3,7 +3,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {rowsByTable,installSupabaseMock}=require('../../tests/helpers/supabase-mock');
-const {buildDemoPreview,renderDemoPlan,projectProductionRows}=require('../preview/fabos-demo-adapter');
+const {buildDemoPreview,renderDemoPlan,renderDemoPlanBody,projectProductionRows}=require('../preview/fabos-demo-adapter');
 const {sharedDemoCounts}=require('./shared-counts');
 const ROOT=path.resolve(__dirname,'../..');
 const DIST=path.join(ROOT,'dist-pages');
@@ -99,10 +99,24 @@ function build(){
  plan=plan.replace(/<aside>[\s\S]*?<\/aside>/,'');
  plan=plan.replace(/Synthetische Maschinenbelegung/g,'Maschinenbelegung').replace(/\(nur Demo\)/g,'').replace(/\(Demodaten\)/g,'').replace(/fiktive Personen/g,'Mitarbeiter');
  plan=plan.replace(/href="\/"/g,'href="./index.html"').replace(/Keine Original-Firmendaten\./g,'');
+ plan=plan.replace('</html>','<script src="./browser-workspace.js"></script><script src="./pages-op-plan.js"></script></html>');
  fs.writeFileSync(path.join(DIST,'maschinenbelegung.html'),plan);
+ fs.writeFileSync(path.join(DIST,'pages-op-plan.js'),`(()=>{
+  const snapshot=window.FABOS_BROWSER_WORKSPACE.load(),main=document.getElementById('demo-plan-content');
+  if(snapshot&&main)main.innerHTML=(${renderDemoPlanBody.toString()})(snapshot.data,snapshot.approved);
+  const backlink=main?.querySelector('a');
+  if(!backlink)return;
+  backlink.href='./index.html';
+  const params=new URLSearchParams(location.search),role=params.get('role');
+  if(['master','admin','lead','employee'].includes(role)){
+   const next=new URLSearchParams({role});
+   for(const name of ['department','employee'])if(params.has(name))next.set(name,params.get(name));
+   backlink.href='./fertigung.html?'+next;
+  }
+ })();`);
  fs.writeFileSync(path.join(DIST,'.nojekyll'),'');
  // Public Pages must not ship real Supabase configuration, user passwords or live personal names.
- for(const name of ['index.html','schichtplan_mvp.html','app.html','fertigung.html','demo-dataset.js','demo-ui-client.js','demo-pause.js','browser-workspace.js','schichtplan_mvp.js','pages-bootstrap.js','pages-boot.js']){
+ for(const name of ['index.html','schichtplan_mvp.html','app.html','fertigung.html','demo-dataset.js','demo-ui-client.js','demo-pause.js','browser-workspace.js','schichtplan_mvp.js','pages-bootstrap.js','pages-boot.js','pages-op-plan.js','maschinenbelegung.html']){
   const data=fs.readFileSync(path.join(DIST,name),'utf8');
   if(/supabase\\.co|sb_publishable_|HUMBEL_PREVIEW_PASSWORDS|Lavdrim|Dashmir|Ardian/.test(data))throw Error('Forbidden production reference in published '+name);
  }

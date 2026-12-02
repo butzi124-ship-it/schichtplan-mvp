@@ -86,7 +86,7 @@
   setTimeout(()=>URL.revokeObjectURL(url),0);
  }
  if(root.addEventListener)root.addEventListener('storage',event=>{
-  if(event.key!==KEY||!(/\/(?:fertigung|app)\.html$/.test(root.location?.pathname||'')))return;
+  if(event.key!==KEY||!(/\/(?:fertigung|app|maschinenbelegung)\.html$/.test(root.location?.pathname||'')))return;
   if(event.newValue===null){try{root.sessionStorage?.removeItem(LEGACY);}catch{}}
   root.location.reload();
  });

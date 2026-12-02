@@ -89,6 +89,16 @@ test('GitHub Pages fiction state survives browser tabs, saves and imports backup
    await second.waitForFunction(()=>window.__FABOS_COCKPIT_READY);
    await second.locator('[data-machine="'+fromCockpit.machine_id+'"]').click();
    assert.match(await second.locator('#machineDetail').innerText(),new RegExp((fromCockpit.good_qty+1)+' / \\d+ Gutteile'));
+   await second.getByRole('link',{name:'Gesamter OP-Plan'}).click();
+   await second.getByText('BA-900001',{exact:true}).waitFor();
+   const orderNumber=await second.evaluate(id=>window.FABOS_BROWSER_WORKSPACE.load().data.orders.find(order=>order.id===id).ba_number,fromCockpit.order_id);
+   const orderDetails=second.locator('details').filter({has:second.getByText(orderNumber,{exact:true})});
+   await orderDetails.locator('summary').click();
+   const opRow=orderDetails.getByRole('row').filter({has:second.getByRole('cell',{name:fromCockpit.op_number,exact:true})});
+   assert.match(await opRow.innerText(),new RegExp((fromCockpit.good_qty+1)+' / \\d+'));
+   await second.getByRole('link',{name:'Zur Testanwendung'}).click();
+   await second.waitForFunction(()=>window.__FABOS_COCKPIT_READY);
+   assert.match(await second.locator('#roleLabel').innerText(),/FABOS Master/);
    await second.goto(url+'/fertigung.html?role=lead&department=VZ');
    await second.waitForFunction(()=>window.__FABOS_COCKPIT_READY);
    const leadLabel=await second.locator('#roleLabel').innerText();

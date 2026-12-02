@@ -40,6 +40,7 @@
  if(role==='lead')moduleParams.set('department',requestedDept.code);
  if(role==='employee')moduleParams.set('employee',worker.id);
  $('appLink').href='./app.html?'+moduleParams;
+ $('fullPlanLink').href='./maschinenbelegung.html?'+moduleParams;
  $('asof').textContent='Planungsstand: '+fmt(data.as_of);
  if(role==='employee'){$('approvalNav').hidden=true;$('appLink').hidden=true;}
   if(!master)$('peopleNav').hidden=true;

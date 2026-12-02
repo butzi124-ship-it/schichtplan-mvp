@@ -110,7 +110,7 @@ Andere Geräte teilen den Stand nicht.
 | Personal und Freigaben | Cockpit-Änderungen an Personal werden als Testdaten geladen; Freigaben sind nur im Cockpit angebunden. |
 | Schichtplanung | Bestehende Ansichten vorhanden; Schichtpfade und Leitungsrechte noch nicht als gemeinsamer Demo-Ablauf abgenommen. |
 | Werkzeuge, Lager, Prüf- und Lernfunktionen | Bestehende UI/Fixtures, nicht als modulübergreifend persistente Abläufe abgenommen. Nicht angebundene RPCs liefern weiter keinen Erfolg. |
-| Gesamter OP-Plan | Statische Ausgangsdaten; Änderungen im Cockpit werden hier noch nicht übernommen. |
+| Gesamter OP-Plan (v0.20.24) | Liest den gemeinsamen fiktiven Teststand, zeigt Gutteile und simulierte Freigaben. Der Rücklink hält die Rolle bei. |
 
 Die Browserprüfung führt den Wechsel vom Cockpit zur Modulansicht, die persönliche
 Pausensteuerung samt Neuladen und die Gutteilbuchung zurück ins Cockpit auf Desktop,
