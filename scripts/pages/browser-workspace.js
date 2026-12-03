@@ -69,6 +69,26 @@
       !bounded(j.action,250)||!bounded(j.user_name,150)||!Number.isFinite(Date.parse(j.created_at))||
       !qty(j.qty)||!qty(j.stock_before)||!qty(j.stock_after)||j.qty!==Math.abs(j.stock_after-j.stock_before)))return false;
   }
+  if(d.setup_booking!==undefined){
+   const b=d.setup_booking,stamp=x=>typeof x==='string'&&x.length<=32&&Number.isFinite(Date.parse(x));
+   if(!b||!unique(b.runs)||b.runs.length>700||!unique(b.commands)||b.commands.length>3000)return false;
+   const byOp=new Map(d.operations.map(op=>[op.id,op])),openOp=new Set(),openPerson=new Set(),runIds=new Set(b.runs.map(r=>r.id));
+   const uuid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/i.test(x);
+   for(const r of b.runs){
+    const op=byOp.get(r.operation_id);
+    if(!uuid(r.id)||!op||r.machine_id!==op.machine_id||!stamp(r.started_at)||!unique(r.segments)||!r.segments.length||r.segments.length>100||
+       (r.ended_at!==null&&(!stamp(r.ended_at)||r.ended_at<r.started_at)))return false;
+    if(r.ended_at===null){if(openOp.has(op.id)||op.state==='completed')return false;openOp.add(op.id);}
+    for(const a of r.segments){
+     if(!uuid(a.id)||(!employees.has(a.user_id)&&a.user_id!=='00000000-0000-4000-8000-000000000001')||
+        !['setup_internal','setup_external'].includes(a.activity)||!stamp(a.started_at)||a.started_at<r.started_at||
+        (a.ended_at!==null&&(!stamp(a.ended_at)||a.ended_at<a.started_at))||
+        (r.ended_at!==null&&(a.ended_at===null||a.ended_at>r.ended_at)))return false;
+     if(a.ended_at===null){if(openPerson.has(a.user_id))return false;openPerson.add(a.user_id);}
+    }
+   }
+   if(b.commands.some(x=>!uuid(x.id)||typeof x.signature!=='string'||x.signature.length>300||!(x.run_id===null||runIds.has(x.run_id))))return false;
+  }
   if(snapshot.approved.some(id=>!operations.has(id)))return false;
   return true;
  }

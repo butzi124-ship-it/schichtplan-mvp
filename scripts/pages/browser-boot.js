@@ -38,9 +38,18 @@
     header.appendChild(approval);
    }
   }
-  window.FabosDemoPause.mount(header,a.role==='admin'?'admin':a.uid);
-  // A static release has no backend session to sign out of. Reload resets the browser fixture.
-  if(typeof window.logout==='function')window.logout=()=>location.href='./index.html';
+  window.FabosDemoPause.mount(header,a.role==='admin'?'admin':a.uid,async paused=>{
+   if(paused){
+    const res=await supabaseClient.rpc('setup_time_command',{p_action:'pause',p_request_id:crypto.randomUUID()});
+    if(res.error)alert('Rüstzeit konnte nicht pausiert werden. Bitte im Modul prüfen.');
+   }
+   await setupTimes.refresh();
+  });
+  // There is no backend session; finish any personal intervals before returning to role choice.
+  if(typeof window.logout==='function')window.logout=async()=>{
+   await supabaseClient.rpc('setup_time_command',{p_action:'logout',p_request_id:crypto.randomUUID()});
+   location.href='./index.html';
+  };
   window.__FABOS_PAGES_READY=true;
  }catch(e){
   console.error('FABOS initialization error',e);

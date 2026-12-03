@@ -6,6 +6,7 @@ const {rowsByTable,installSupabaseMock}=require('../../tests/helpers/supabase-mo
 const {buildDemoPreview,renderDemoPlan,renderDemoPlanBody,projectProductionRows}=require('../preview/fabos-demo-adapter');
 const {sharedDemoCounts}=require('./shared-counts');
 const {demoInventory}=require('./demo-inventory');
+const {demoSetup}=require('./demo-setup');
 const ROOT=path.resolve(__dirname,'../..');
 const DIST=path.join(ROOT,'dist-pages');
 function copyDir(dir){
@@ -31,6 +32,10 @@ function build(){
  let app=fs.readFileSync(path.join(ROOT,'schichtplan_mvp.js'),'utf8');
  // Change only the generated Pages app, keeping protected product logic untouched.
  const hooks=[
+  ["  if (currentUser.role === \"employee\") tabs.push(\"werkzeugverwaltung\");", "  if (currentUser.role === \"employee\") { tabs.push(\"werkzeugverwaltung\"); if (!tabs.includes(\"produktion\")) tabs.push(\"produktion\"); }"],
+  ["function renderProduction() {", "function renderProduction() {\n  if (currentUser?.role === \"employee\") return `<div class=\"h-production bg-white rounded-xl shadow p-4\"><h2>Produktion</h2>${setupTimes.render()}</div>`;"],
+  ["    content = renderModulePlaceholder(\n      \"Spannungen\",\n      \"Spannungen werden später Maschinen und Aufträgen zugeordnet.\",\n    );", "    content = setupTimes.render();"],
+  ["${setupTimes.renderGeneral()}", "${[\"produktion\"].includes(currentTab) ? setupTimes.renderGeneral() : \"\"}"],
   ["  if (error) {\n    console.warn(\"Tool-Journal konnte nicht in Supabase gespeichert werden\", error);\n    state.toolJournal.unshift(localEntry);\n    return localEntry;\n  }\n\n  state.toolJournal.unshift(localEntry);\n  return localEntry;", "  // Pages writes the journal with the stock adjustment, then adds the original UI's description.\n  if (error) console.warn(\"Fiktiver Journaleintrag konnte nicht ergänzt werden\", error);\n  await loadToolJournalFromSupabase();\n  return localEntry;"],
   ["  if (currentUser.role === \"department_admin\") tabs.push(\"produktion\");", "  if (currentUser.role === \"department_admin\") {\n    tabs.push(\"produktion\");\n    if (window.FabosDemoShiftPlanning?.canPlan() && !tabs.includes(\"personalverwaltung\")) tabs.push(\"personalverwaltung\");\n  }"],
   ["        ? renderMyShifts()", "        ? window.FabosDemoShiftPlanning.renderEmployee()"],
@@ -41,6 +46,13 @@ function build(){
   if(app.split(before).length!==2)throw Error('Missing or ambiguous Pages source hook: '+before);
   app=app.replace(before,after);
  }
+ const setupSource=fs.readFileSync(path.join(ROOT,'js/setup-times.js'),'utf8');
+ const pauseButton=`<button data-setup="\${data.paused?'return':'pause'}" \${busy?'disabled':''}>\${data.paused?'Aus Pause zurückmelden':'Zur Pause abmelden'}</button>`;
+ if(setupSource.split(pauseButton).length!==2)throw Error('Missing or ambiguous Pages setup pause button');
+ fs.writeFileSync(path.join(DIST,'js','setup-times.js'),setupSource
+  .replace(pauseButton,'')
+  .replace('Fertigungsdokumentation · MOBATIME bleibt führend für Arbeitszeiten.','Rüstbuchungen sind fiktiv und bleiben in diesem Browser.')
+  .replace('Zeitbuchung mit Serverzeit und Audit bestätigt.','Fiktive Rüstzeit im Browser gespeichert.'));
  app=hideInternalNames(app);
  fs.writeFileSync(path.join(DIST,'schichtplan_mvp.js'),app);
  const {data,rows}=buildDemoPreview(rowsByTable);
@@ -91,8 +103,9 @@ function build(){
    const paused=()=>document.querySelector('.fab-personal-pause')?.dataset.paused==='true';
    const production=(${sharedDemoCounts.toString()})(client,workspace,seed,rows,actor,role,paused);
    const stock=(${demoInventory.toString()})(workspace,seed,rows,actor,role,paused);
+   const setup=(${demoSetup.toString()})(workspace,seed,actor,role,paused);
    return {...client,from:table=>stock(table)||production(table),
-    rpc:async()=>({data:null,error:{code:'42501',message:'No shared database in this browser-only preview'}})};
+    rpc:async(name,body)=>(await setup(name,body))??{data:null,error:{code:'42501',message:'No shared database in this browser-only preview'}}};
   };
  })();window.__PREVIEW_DEMO=true;window.__PREVIEW_ONLINE=true;`;
  fs.writeFileSync(path.join(DIST,'pages-bootstrap.js'),mock);
@@ -115,6 +128,7 @@ function build(){
  fs.writeFileSync(path.join(DIST,'schichtplan_mvp.html'),'<!doctype html><html lang="de"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./index.html"><title>FABOS</title><p>FABOS-Testanmeldung: <a href="./index.html">Weiter zur Rollenwahl</a></p></html>');
  fs.copyFileSync(path.join(ROOT,'scripts/pages/fertigung.html'),path.join(DIST,'fertigung.html'));
  fs.copyFileSync(path.join(ROOT,'scripts/pages/demo-ui-client.js'),path.join(DIST,'demo-ui-client.js'));
+ fs.copyFileSync(path.join(ROOT,'scripts/pages/demo-setup.js'),path.join(DIST,'demo-setup.js'));
  fs.copyFileSync(path.join(ROOT,'scripts/pages/demo-shift-planning.js'),path.join(DIST,'demo-shift-planning.js'));
  fs.copyFileSync(path.join(ROOT,'scripts/pages/demo-pause.js'),path.join(DIST,'demo-pause.js'));
  fs.copyFileSync(path.join(ROOT,'scripts/pages/browser-workspace.js'),path.join(DIST,'browser-workspace.js'));
@@ -141,7 +155,7 @@ function build(){
  })();`);
  fs.writeFileSync(path.join(DIST,'.nojekyll'),'');
  // Public Pages must not ship real Supabase configuration, user passwords or live personal names.
- for(const name of ['index.html','schichtplan_mvp.html','app.html','fertigung.html','demo-dataset.js','demo-ui-client.js','demo-shift-planning.js','demo-pause.js','browser-workspace.js','schichtplan_mvp.js','pages-bootstrap.js','pages-boot.js','pages-op-plan.js','maschinenbelegung.html']){
+ for(const name of ['index.html','schichtplan_mvp.html','app.html','fertigung.html','demo-dataset.js','demo-ui-client.js','demo-setup.js','demo-shift-planning.js','demo-pause.js','browser-workspace.js','schichtplan_mvp.js','pages-bootstrap.js','pages-boot.js','pages-op-plan.js','maschinenbelegung.html']){
   const data=fs.readFileSync(path.join(DIST,name),'utf8');
   if(/supabase\\.co|sb_publishable_|HUMBEL_PREVIEW_PASSWORDS|Lavdrim|Dashmir|Ardian/.test(data))throw Error('Forbidden production reference in published '+name);
  }

@@ -151,6 +151,34 @@ test('GitHub Pages fiction state survives browser tabs, saves and imports backup
    const scopedPlus=employeePage.locator('#view').getByRole('button',{name:/Gutteile \+1/}).first();
    await scopedPlus.click();
    await employeePage.waitForFunction(({id,good_qty})=>window.FABOS_BROWSER_WORKSPACE.load().data.operations.find(op=>op.id===id).good_qty===good_qty+1,scopedOp);
+   await employeePage.reload();
+   await employeePage.waitForFunction(()=>window.__FABOS_PAGES_READY||window.__FABOS_PAGES_ERROR);
+   assert.equal(await employeePage.evaluate(()=>window.__FABOS_PAGES_ERROR),undefined);
+   await employeePage.locator('#view').getByRole('button',{name:'Spannungen',exact:true}).click();
+   const scopedArm=employeePage.locator('[data-setup="arm"][data-op="'+scopedOp.id+'"]');
+   await scopedArm.click();
+   const internal=employeePage.locator('[data-setup="start"][data-mode="internal"][data-op="'+scopedOp.id+'"]');
+   await internal.click();
+   await employeePage.getByRole('alert').filter({hasText:'Stand geändert oder Maschine belegt'}).waitFor();
+   const external=employeePage.locator('[data-setup="start"][data-mode="external"][data-op="'+scopedOp.id+'"]');
+   await external.click();
+   const waitSetup=(page,closed)=>page.waitForFunction(({op,closed})=>{
+    const run=window.FABOS_BROWSER_WORKSPACE.load()?.data.setup_booking?.runs.find(r=>r.operation_id===op);
+    return run&&Boolean(run.ended_at)===closed;
+   },{op:scopedOp.id,closed});
+   await waitSetup(employeePage,false);
+   await employeePage.getByRole('status').filter({hasText:'Fiktive Rüstzeit im Browser gespeichert.'}).waitFor();
+   await employeePage.reload();
+   await employeePage.waitForFunction(()=>window.__FABOS_PAGES_READY);
+   await employeePage.locator('#view').getByRole('button',{name:'Spannungen',exact:true}).click();
+   const finish=employeePage.locator('[data-setup="finish"][data-op="'+scopedOp.id+'"]');
+   await finish.click();
+   await waitSetup(employeePage,true);
+   const syntheticTime=await employeePage.evaluate(id=>{
+    const r=window.FABOS_BROWSER_WORKSPACE.load().data.setup_booking.runs.find(x=>x.operation_id===id);
+    return r.segments.map(x=>[x.activity,x.ended_at===r.ended_at]);
+   },scopedOp.id);
+   assert.deepEqual(syntheticTime,[['setup_external',true]]);
    await employeePage.goto(url+'/fertigung.html?role=admin');
    await employeePage.waitForFunction(()=>window.__FABOS_COCKPIT_READY);
    await employeePage.locator('[data-machine="'+scopedOp.machine_id+'"]').click();

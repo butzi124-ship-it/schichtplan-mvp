@@ -129,3 +129,9 @@ geändert. Veröffentlichung und Review bleiben getrennte Entscheidungen.
 - Die bestehende Oberfläche verwendet dieselben 20 fiktiven Werkzeuge. Entnahme und Einlagerung sind als Mitarbeiter und Administration möglich. Die Administration kann außerdem zwischen gültigen freien Lagerfächern umlagern und einen **lokalen** Bestellstatus setzen. Es wird keine Bestellung versandt.
 - Bestand, Fach und pro Änderung ein Journalvorgang werden gemeinsam gespeichert und erscheinen nach Reload und in anderen Tabs. Export, Import und Reset benutzen denselben FABOS-Fantasiedatensatz. Ältere Backups ohne Werkzeuge öffnen mit dem fiktiven Startbestand. Ungültige Mengen, Rollen, konkurrierende Änderungen und belegte Fächer werden abgewiesen.
 - Werkzeug-Stammdatenänderungen (Anlegen, Bearbeiten, Löschen), Kamera-Hardware und deaktivierte Inventur sind nicht Teil dieser Abnahme. Keine produktive Werkzeugänderung, keine Veröffentlichung.
+
+## Integrationsstand v0.20.29 (#71) – Rüstzeit
+
+- „Produktion → Spannungen“ verwendet die vorhandene Rüstzeiterfassung. Leitung/Master dürfen geeignete OP rüsten; Mitarbeitende nur ihre eigenen OP. Der technische Admin kann die Rüstzeiten ansehen, jedoch weder starten noch buchen.
+- Interne und externe Rüstung werden getrennt erfasst; intern wird eine bereits belegte Maschine abgewiesen. Eigene Rüstzeit kann pausiert/beendet werden; das Beenden des Vorgangs schließt alle offenen Teilzeiten mit demselben lokalen Zeitpunkt. Das vorhandene Pausensymbol bleibt oben rechts. Cockpit und Modul lesen denselben fiktiven Stand.
+- Keine Serverzeit oder echte Zeitbuchung, keine Korrekturen und keine Arbeitsplatzübernahme in dieser Testfassung. Gespeicherte Zeitabschnitte sind in Backup, Reset und Tab-Synchronisation enthalten. Eine Rüstung muss vor dem OP-Abschluss beendet sein.
