@@ -147,3 +147,9 @@ geändert. Veröffentlichung und Review bleiben getrennte Entscheidungen.
 - Die bestehende Artikelsuche zeigt fiktive Artikel und deren Revisionen aus dem gemeinsamen Browserstand. Die Leitung bearbeitet und veröffentlicht Revisionen ausschließlich für die eigene Abteilung; der fiktive Master für alle. Die technische Administration liest, ändert aber keine Artikel. Mitarbeitende können aktuell zugeordnete, freigegebene Artikel sehen.
 - Die Freigabe einer neuen Revision archiviert die vorherige. Bereits angelegte BA bleiben unverändert. Die Inhalte dieses fiktiven Artikelstamms sind im Browserbackup enthalten und bleiben nach Neuladen erhalten. Artikel-basierte BA-Anlage und zentrale Freigaben werden dadurch nicht simuliert.
 - Siehe [Modulmatrix v0.20.31](github-pages-module-matrix.md) für funktionsgenaue Grenzen und offene Bereiche.
+
+## Integrationsstand v0.20.32 (#71) – fiktives Lernen und Theorie
+
+- Die bestehende Gamification-Ansicht bewertet zwei fiktive Fragen auf Abruf. Ergebnisse, Teilnahme und Verlauf bleiben in diesem Browser; die Rangliste bleibt privat, bis eine fiktive Person sie für die eigene Abteilung freigibt. Die Demo erzeugt keine automatischen Aufforderungen bei Maschinenarbeit.
+- Leitung/Master können eine fiktive Theorieübung zuweisen. Die zugeordnete Person kann sie bearbeiten; das Lernspiel und die Theorieübung bleiben getrennt. Das Testsystem stellt keinen arbeitsschutzrechtlichen Nachweis oder eine Tätigkeitsfreigabe aus.
+- Keine praktischen Bestätigungen, Autoren-/Curriculumverwaltung, serverseitige Lernplanung oder rechtswirksamen Nachweise in dieser Fassung. Siehe [Funktionsmatrix](github-pages-module-matrix.md).

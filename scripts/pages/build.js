@@ -9,6 +9,7 @@ const {demoInventory}=require('./demo-inventory');
 const {demoSetup}=require('./demo-setup');
 const {demoProductionCounts}=require('./demo-production-counts');
 const {demoArticles,seedDemoArticles}=require('./demo-articles');
+const {demoLearning}=require('./demo-learning');
 const ROOT=path.resolve(__dirname,'../..');
 const DIST=path.join(ROOT,'dist-pages');
 function copyDir(dir){
@@ -66,6 +67,28 @@ function build(){
   articleSource=articleSource.replace(before,after);
  }
  fs.writeFileSync(path.join(DIST,'js','article-master.js'),articleSource);
+ let learnSource=fs.readFileSync(path.join(ROOT,'js/learning.js'),'utf8');
+ function learnReplace(before,after){
+  if(learnSource.split(before).length!==2)throw Error('Missing or ambiguous Pages learning hook: '+before.slice(0,90));
+  learnSource=learnSource.replace(before,after);
+ }
+ learnReplace('if(v.game_ready&&v.enabled&&!v.unit&&new Date(v.next_offer)<=new Date())','if(v.auto_offer===true&&v.game_ready&&v.enabled&&!v.unit&&new Date(v.next_offer)<=new Date())');
+ learnReplace('Vorgang serverseitig bestätigt.','Fiktiver Lernstand im Browser gespeichert.');
+ learnReplace('Pflichtnachweise sind unabhängig von Gamification. Ein Theoriequiz ersetzt keine praktische Unterweisung.','Fiktive Theorieübung. Kein Nachweis einer praktischen Sicherheitsunterweisung oder Tätigkeitsfreigabe.');
+ learnReplace('Privater Lernfortschritt · keine öffentliche Fehlerbewertung','Fiktiver Lernfortschritt in diesem Browser · standardmäßig privat');
+ learnReplace('Gamification noch nicht serverseitig freigegeben. Sicherheitsunterweisungen bleiben ein eigener Bereich.','Für diese Rolle gibt es kein persönliches Lernspiel. Theorieübungen bleiben ein eigener Bereich.');
+ learnReplace("[['30m','30 Minuten'],['today','Später heute'],['next_workday','Nächster bestätigter Arbeitstag']]","[['30m','30 Minuten'],['today','Später heute']]");
+ learnReplace("Theorie bestanden – Bestätigung der tatsächlichen Unterweisung offen","Theorie bestanden (Simulation, keine praktische Unterweisung)");
+ learnReplace("Aktiviert. Lernangebote werden unregelmäßig geplant, Wiederholungen bevorzugt.","Aktiviert. Fiktive Fragen werden auf Abruf geöffnet.");
+ learnReplace("Nächster regulärer Termin: ${escape(new Date(data.next_offer).toLocaleString('de-CH'))}. Ohne passende freigegebene Frage oder bestätigten sicheren Kontext entsteht kein Angebot.","Öffne eine fiktive Testfrage auf Abruf.");
+ learnReplace("<label><input type=\"checkbox\" data-learn-visible ${data.visible?'checked':''}> Kollegensichtbarkeit (jederzeit widerrufbar)</label>","");
+ const removeLearningStart=learnSource.indexOf('<form data-learn-education>'),removeLearningEnd=learnSource.indexOf('<form data-learn-assign>');
+ if(removeLearningStart<0||removeLearningEnd<=removeLearningStart)throw Error('Missing Pages learning administration boundary');
+ learnSource=learnSource.slice(0,removeLearningStart)+learnSource.slice(removeLearningEnd);
+ const confirmStart=learnSource.indexOf("${a.theory_passed_at&&!a.confirmed_at?'<label>Beleg"),confirmEnd=learnSource.indexOf('</form>',confirmStart);
+ if(confirmStart<0||confirmEnd<=confirmStart)throw Error('Missing Pages theory-only boundary');
+ learnSource=learnSource.slice(0,confirmStart)+"${a.theory_passed_at?'Fiktive Theorieübung bestanden, keine praktische Unterweisung':'Theorieprüfung offen'}"+learnSource.slice(confirmEnd);
+ fs.writeFileSync(path.join(DIST,'js','learning.js'),learnSource);
  const setupSource=fs.readFileSync(path.join(ROOT,'js/setup-times.js'),'utf8');
  const pauseButton=`<button data-setup="\${data.paused?'return':'pause'}" \${busy?'disabled':''}>\${data.paused?'Aus Pause zurückmelden':'Zur Pause abmelden'}</button>`;
  if(setupSource.split(pauseButton).length!==2)throw Error('Missing or ambiguous Pages setup pause button');
@@ -128,8 +151,9 @@ function build(){
    const stock=(${demoInventory.toString()})(workspace,seed,rows,actor,role,paused);
    const setup=(${demoSetup.toString()})(workspace,seed,actor,role,paused);
    const articles=(${demoArticles.toString()})(workspace,seed,actor,role);
+   const learn=(${demoLearning.toString()})(workspace,seed,actor,role);
    return {...client,from:table=>stock(table)||production(table),
-    rpc:async(name,body)=>(await setup(name,body))??(await articles(name,body))??{data:null,error:{code:'42501',message:'No shared database in this browser-only preview'}}};
+    rpc:async(name,body)=>(await setup(name,body))??(await articles(name,body))??(await learn(name,body))??{data:null,error:{code:'42501',message:'No shared database in this browser-only preview'}}};
   };
  })();window.__PREVIEW_DEMO=true;window.__PREVIEW_ONLINE=true;`;
  fs.writeFileSync(path.join(DIST,'pages-bootstrap.js'),mock);

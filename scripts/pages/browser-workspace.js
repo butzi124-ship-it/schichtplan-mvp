@@ -125,6 +125,26 @@
     if(r.status!=='archived')open.add(series+':'+r.status);
    }
   }
+  if(d.learning_demo!==undefined){
+   const l=d.learning_demo,uuid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/i.test(x);
+   const whole=n=>Number.isSafeInteger(n)&&n>=0&&n<=2500;
+   const stamp=x=>typeof x==='string'&&x.length<=32&&Number.isFinite(Date.parse(x));
+   if(!l||!unique(l.profiles)||l.profiles.length>d.employees.length||!unique(l.instructions)||l.instructions.length>300||
+      !unique(l.requests)||l.requests.length>2500||!Array.isArray(l.disabled_departments)||
+      new Set(l.disabled_departments).size!==l.disabled_departments.length||l.disabled_departments.some(id=>!depts.has(id)))return false;
+   if(l.profiles.some(p=>!employees.has(p.id)||typeof p.visible!=='boolean'||typeof p.enabled!=='boolean'||
+      !whole(p.offered)||!whole(p.completed)||!whole(p.deferrals)||p.completed>p.offered||
+      !Array.isArray(p.history)||p.history.length>80||p.history.some(h=>!h||!['answered','deferred'].includes(h.kind)||!stamp(h.created_at)||
+       ![0,5].includes(h.competence)||![0,1].includes(h.participation)||h.experience!==h.competence||
+       !h.details||typeof h.details!=='object'||Array.isArray(h.details))||
+      (p.unit!==null&&(!p.unit||!uuid(p.unit.id)||!['demo-learn-01','demo-learn-02'].includes(p.unit.question_id)||
+       !stamp(p.unit.available_at)||!whole(p.unit.deferrals)))))return false;
+   if(l.instructions.some(a=>!uuid(a.id)||!employees.has(a.employee_id)||!depts.has(a.department_id)||
+      a.question_id!=='demo-theory-01'||typeof a.reason!=='string'||!a.reason.trim()||a.reason.length>500||
+      !stamp(a.due_at)||!whole(a.failures)||a.confirmed_at!==null||(a.theory_passed_at!==null&&!stamp(a.theory_passed_at))||
+      (a.last_theory!==null&&(!a.last_theory||typeof a.last_theory.passed!=='boolean'||typeof a.last_theory.explanation!=='string'||a.last_theory.explanation.length>250))))return false;
+   if(l.requests.some(r=>!uuid(r.id)||typeof r.signature!=='string'||r.signature.length>900))return false;
+  }
   if(snapshot.approved.some(id=>!operations.has(id)))return false;
   return true;
  }

@@ -1,4 +1,4 @@
-# FABOS GitHub-Pages-Demo: Modulmatrix v0.20.31
+# FABOS GitHub-Pages-Demo: Modulmatrix v0.20.32
 
 Nur fiktiver Teststand, nicht veröffentlicht. „Lokal“ bezeichnet den gemeinsamen Stand desselben Browsers inklusive Backup/Reset. Die Rollenwahl simuliert Rechte, ist aber keine echte Anmeldung. Das unveränderte Design und seine 33 Referenzen werden getrennt geprüft. Die Abnahme dieses Entwurfs ist nicht mit der Abnahme einer zentralen Produktionsanwendung gleichzusetzen.
 
@@ -14,7 +14,7 @@ Nur fiktiver Teststand, nicht veröffentlicht. „Lokal“ bezeichnet den gemein
 | Artikelstamm | Leitung im Bereich und Master schreibend; Administration lesend sowie persönliche freigegebene Artikel für Mitarbeitende | Suche, fiktive Entwürfe bearbeiten, Freigabe, Revision, Archivierung; vorhandene BA unberührt | Artikel-zu-BA-Automatik, zentrale Freigabe, Maßnahmen außerhalb der lokalen Testfassung |
 | Werkzeuge, Lager, Scanner | Administration und Mitarbeitende gemäß Maske | 20 fiktive Werkzeuge, manueller Bestand, Entnahme, Einlagerung, Fachwechsel, Journal und lokaler Bestellstatus | Vollständige Werkzeugstammdatenpflege, Kamera-/QR-Hardware, Inventur (deaktiviert), Versand echter Bestellung |
 | Auswertungen und Protokolle | Berechtigte Demo-Ansichten | Existierendes Produktionsprotokoll mit gespeicherten Zählerereignissen; Werkzeugjournal | Vollständige Statistik-/Exportabnahme; produktive revisionssichere Protokolle |
-| Lernen / Gamification, Sicherheitsunterweisungen | Vorhandene separate Vorschau/Module | Nicht an den gemeinsamen GitHub-Pages-Browserstand angebunden | Lernfragen, Aufgaben, Fortschritt, Unterweisungsnachweise und Rechte |
+| Lernen / Gamification, Sicherheitsunterweisungen | Mitarbeitende mit privater eigener Ansicht; Leitung und Master zur Theorie-Zuweisung | Fiktive Quizfragen auf Abruf, Bewertung, lokaler Verlauf, freiwillige Kollegensicht; fiktive Theorieübung zuweisen und beantworten | Praktischer oder rechtswirksamer Unterweisungsnachweis, Autoren- und Curriculumverwaltung, produktive Lernplanung |
 | Aufgaben, Einstellungen, Dokumente, Inventur | Je nach bestehender Oberfläche | Keine neue Funktionsabnahme in dieser Demo | Nur geplante oder nicht an den gemeinsamen Stand angebundene Bereiche; nicht als fertige Funktion anzusehen |
 
 Die Klicktests unter `tests/pages/github-only-browser.test.js` verwenden den tatsächlichen Einstieg und prüfen Desktop, Tablet und 390-px-Ansicht. `tests/pages/browser-workspace.test.js` prüft Eingaben, Rollen, Formate, fehlgeschlagene Buchungen und lokale Persistenz. Nicht ausgeführte Nachweise sind nicht als bestanden zu werten.
