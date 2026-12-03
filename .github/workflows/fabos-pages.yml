@@ -5,6 +5,9 @@ on:
       - feature/fabos-github-pages-v0.20.17
       - feature/fabos-github-only-pages-v0.20.22
       - main
+  pull_request:
+    branches:
+      - feature/fabos-github-only-pages-v0.20.22
   workflow_dispatch:
     inputs:
       deploy_approved:

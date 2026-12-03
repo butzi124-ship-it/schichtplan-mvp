@@ -92,3 +92,70 @@ Wenn künftig **50 gleichzeitig arbeitende Personen mit echten, gemeinsamen Date
 ### Ausstehende GitHub-Freigabe für die Online-Adresse
 
 Nach vollständiger grüner QA, Review und zulässigem Merge der gestapelten PRs: `Settings → Pages → Source: GitHub Actions` prüfen. Im Environment `github-pages` nur den freigegebenen Branch `main` erlauben. Dann in `Actions → FABOS GitHub Pages Testversion → Run workflow` den Branch `main` wählen und **erst nach ausdrücklicher Bestätigung** `deploy_approved` aktivieren. Ein Deploy ohne diese Voraussetzungen wird nicht ausgeführt. Alternativ steht schon vor der Veröffentlichung das erfolgreiche statische GitHub-Actions-Artefakt zum Download zur Verfügung.
+
+## Integrationsstand v0.20.23 (#71, erster Abschnitt)
+
+Cockpit und „Weitere Module“ laden die fiktiven Aufträge, den aktuellen bzw. nächsten
+OP je Auftrag und seine Gutmenge sowie die Personalzuordnung aus demselben lokalen Stand.
+Der vorhandene Gutteilzähler für laufende OP bucht +/-1 in diesen Stand zurück.
+Das Pausensymbol ist oben rechts und stellt ausschließlich einen persönlichen
+Demo-Status innerhalb des Tabs dar; es ist keine Arbeitszeitbuchung. Die gewählte
+Demo-Abteilung bzw. Person bleibt auf Links zwischen den Ansichten erhalten.
+Andere Geräte teilen den Stand nicht.
+
+| Bereich | Aktueller Stand der Integration |
+| --- | --- |
+| Cockpit: Maschinen, BA, OP | Lokaler Teststand; Anlage, Start und Abschluss im Cockpit. Ein aktueller bzw. nächster OP wird in die Modulansicht übernommen. Legacy-BA-Schreibaktionen sind noch nicht angebunden. |
+| Gutteilzähler | Im Cockpit und in der bestehenden Modulansicht für laufende Demo-OP; Leitungszähler auf eigene Abteilung begrenzt. Kein gemeinsames Ereignisprotokoll. |
+| Personal und Freigaben | Cockpit-Änderungen an Personal werden als Testdaten geladen; Freigaben sind nur im Cockpit angebunden. |
+| Schichtplanung | Bestehende Ansichten vorhanden; Schichtpfade und Leitungsrechte noch nicht als gemeinsamer Demo-Ablauf abgenommen. |
+| Werkzeuge, Lager, Prüf- und Lernfunktionen | Bestehende UI/Fixtures, nicht als modulübergreifend persistente Abläufe abgenommen. Nicht angebundene RPCs liefern weiter keinen Erfolg. |
+| Gesamter OP-Plan (v0.20.24) | Liest den gemeinsamen fiktiven Teststand, zeigt Gutteile und simulierte Freigaben. Der Rücklink hält die Rolle bei. |
+
+Die Browserprüfung führt den Wechsel vom Cockpit zur Modulansicht, die persönliche
+Pausensteuerung samt Neuladen und die Gutteilbuchung zurück ins Cockpit auf Desktop,
+Tablet und 390-px-Ansicht aus. Keine Produktivlogik, echte Konten oder Referenzbilder
+geändert. Veröffentlichung und Review bleiben getrennte Entscheidungen.
+
+## Integrationsstand v0.20.27 (#71) – Schichten und Buchungsrollen
+
+- Die Abteilungsleitung verwaltet in „Weitere Module → Personalverwaltung“ fiktive Tageszuteilungen für aktive Mitarbeitende der eigenen Abteilung. Neue Zuteilungen ersetzen am ausgewählten Datum die bisherige Schicht derselben Person; Entfernen ist möglich. Der alte Rotationsplan bleibt deaktiviert. Automatische Rotation, Abwesenheitsabläufe, Arbeitszeitprüfung und die technische Admin-Personalpflege sind nicht Teil dieses Zeitplans.
+- „Weitere Module → Start / Dashboard → Meine Schichten“ zeigt Mitarbeitenden ihre persönlichen Zuteilungen. Der gleiche Browserstand speichert Schichten, synchronisiert Tabs und berücksichtigt Schichten bei Sicherung, Wiederherstellung und Reset. Alt-Sicherungen ohne Schichten bleiben lesbar.
+- Die Leitung kann in der zugeteilten Abteilung buchen und freigeben. Mitarbeitende buchen im Cockpit ausschließlich am eigenen zugeteilten OP. Der technische Admin hat allein aus seiner Rolle keine operativen Buchungsrechte; der separate Demo-Master bleibt für Testzwecke verfügbar.
+- Im statischen Build bleibt es eine Rollen-Simulation. Weitere serverabhängige Module sind separat abzunehmen; es wurde keine produktive Berechtigung geändert und nichts veröffentlicht.
+
+## Integrationsstand v0.20.28 (#71) – Werkzeug und Lager
+
+- Die bestehende Oberfläche verwendet dieselben 20 fiktiven Werkzeuge. Entnahme und Einlagerung sind als Mitarbeiter und Administration möglich. Die Administration kann außerdem zwischen gültigen freien Lagerfächern umlagern und einen **lokalen** Bestellstatus setzen. Es wird keine Bestellung versandt.
+- Bestand, Fach und pro Änderung ein Journalvorgang werden gemeinsam gespeichert und erscheinen nach Reload und in anderen Tabs. Export, Import und Reset benutzen denselben FABOS-Fantasiedatensatz. Ältere Backups ohne Werkzeuge öffnen mit dem fiktiven Startbestand. Ungültige Mengen, Rollen, konkurrierende Änderungen und belegte Fächer werden abgewiesen.
+- Werkzeug-Stammdatenänderungen (Anlegen, Bearbeiten, Löschen), Kamera-Hardware und deaktivierte Inventur sind nicht Teil dieser Abnahme. Keine produktive Werkzeugänderung, keine Veröffentlichung.
+
+## Integrationsstand v0.20.29 (#71) – Rüstzeit
+
+- „Produktion → Spannungen“ verwendet die vorhandene Rüstzeiterfassung. Leitung/Master dürfen geeignete OP rüsten; Mitarbeitende nur ihre eigenen OP. Der technische Admin kann die Rüstzeiten ansehen, jedoch weder starten noch buchen.
+- Interne und externe Rüstung werden getrennt erfasst; intern wird eine bereits belegte Maschine abgewiesen. Eigene Rüstzeit kann pausiert/beendet werden; das Beenden des Vorgangs schließt alle offenen Teilzeiten mit demselben lokalen Zeitpunkt. Das vorhandene Pausensymbol bleibt oben rechts. Cockpit und Modul lesen denselben fiktiven Stand.
+- Keine Serverzeit oder echte Zeitbuchung, keine Korrekturen und keine Arbeitsplatzübernahme in dieser Testfassung. Gespeicherte Zeitabschnitte sind in Backup, Reset und Tab-Synchronisation enthalten. Eine Rüstung muss vor dem OP-Abschluss beendet sein.
+
+## Integrationsstand v0.20.30 (#71) – Stückmengen und 6M-Protokoll
+
+- Der bestehende Zähler in der Produktionsansicht bucht Gutteile, Ausschuss und Abklärung für laufende fiktive OP. Ausschuss und Abklärung benötigen bei Hinzubuchung eine vorhandene 6M-Ursache; eine optionale Notiz bleibt im Produktionsprotokoll erhalten. Korrekturen bleiben als eigene Ereignisse sichtbar.
+- Gutteile aus dem Cockpit und Änderungen über den Zähler schreiben in das gleiche Protokoll. Rolle, Pausenstatus, aktuelle Menge und gemeinsames Auftragslimit werden vor dem Speichern geprüft. Menge und Protokollzeile werden in einem einzigen Browser-Stand gespeichert. Das Cockpit liest Ausschuss und Abklärung; das Protokoll bleibt nach Reload und in der Datensicherung sichtbar.
+- Die technische Administration bucht nicht operativ. Die Artikelrevisionen, eigenständige digitale Qualitätsprüfung, Lern-/Unterweisungsabläufe und serverseitige BA-Abschlusskette sind damit nicht abgenommen. Keine neue Anordnung, produktive Mengenbuchung oder Veröffentlichung.
+
+## Integrationsstand v0.20.31 (#71) – Artikelstamm
+
+- Die bestehende Artikelsuche zeigt fiktive Artikel und deren Revisionen aus dem gemeinsamen Browserstand. Die Leitung bearbeitet und veröffentlicht Revisionen ausschließlich für die eigene Abteilung; der fiktive Master für alle. Die technische Administration liest, ändert aber keine Artikel. Mitarbeitende können aktuell zugeordnete, freigegebene Artikel sehen.
+- Die Freigabe einer neuen Revision archiviert die vorherige. Bereits angelegte BA bleiben unverändert. Die Inhalte dieses fiktiven Artikelstamms sind im Browserbackup enthalten und bleiben nach Neuladen erhalten. Artikel-basierte BA-Anlage und zentrale Freigaben werden dadurch nicht simuliert.
+- Siehe [Modulmatrix v0.20.31](github-pages-module-matrix.md) für funktionsgenaue Grenzen und offene Bereiche.
+
+## Integrationsstand v0.20.32 (#71) – fiktives Lernen und Theorie
+
+- Die bestehende Gamification-Ansicht bewertet zwei fiktive Fragen auf Abruf. Ergebnisse, Teilnahme und Verlauf bleiben in diesem Browser; die Rangliste bleibt privat, bis eine fiktive Person sie für die eigene Abteilung freigibt. Die Demo erzeugt keine automatischen Aufforderungen bei Maschinenarbeit.
+- Leitung/Master können eine fiktive Theorieübung zuweisen. Die zugeordnete Person kann sie bearbeiten; das Lernspiel und die Theorieübung bleiben getrennt. Das Testsystem stellt keinen arbeitsschutzrechtlichen Nachweis oder eine Tätigkeitsfreigabe aus.
+- Keine praktischen Bestätigungen, Autoren-/Curriculumverwaltung, serverseitige Lernplanung oder rechtswirksamen Nachweise in dieser Fassung. Siehe [Funktionsmatrix](github-pages-module-matrix.md).
+
+## Integrationsstand v0.20.33 (#71) – artikelbasierte BA und OP
+
+- Die bestehende Artikeldetailansicht lädt den Operationsplan. Die zuständige Test-Leitung kann Entwurfs-OP erfassen und speichern. Unbekannte Sollzeiten bleiben ausdrücklich unbekannt.
+- Die vorhandene BA-Maske erzeugt aus einer **freigegebenen** Artikelrevision mit OP-Plan einen fiktiven Auftrag. Menge, Termin, Nummer, Abteilung und Maschinenzuordnung werden geprüft. Die eigenständige Auftragskopie enthält Artikel- und OP-Stand; spätere Revisionen verändern sie nicht. Aufträge sind im Cockpit und im OP-Plan verfügbar. Die vorhandene BA-/OP-Codeeingabe öffnet die Auftragskopie, ohne Mengen zu buchen.
+- Diese Demo plant nur im Browser. Falls Sollzeiten fehlen, reserviert die fiktive Maschinenfolge einen technischen Mindestplatzhalter; davon darf keine echte Dauer abgeleitet werden. Der produktive BA-Abschluss und die serverseitige Qualitätsprüfung bleiben separat. Die bestehende Anordnung und das Live-System sind unverändert.
