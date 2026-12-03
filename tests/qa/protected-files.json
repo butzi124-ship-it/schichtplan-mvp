@@ -133,6 +133,21 @@
       "file": "tests/helpers/forecast-db.js",
       "before": "async function forecastDatabase(){const api=await readinessDatabase();await api.db.exec(`\n",
       "after": "async function forecastDatabase(){const api=await readinessDatabase();await api.db.query(\"select set_config('TimeZone',$1,false)\",[require('../fixtures/forecast-clock.json').zone]);await api.db.exec(`\n"
+    },
+    {
+      "file": "tests/forecast.spec.js",
+      "before": "await page.clock.setFixedTime(Date.now());api=await forecastDatabase();",
+      "after": "await page.clock.install({time:Date.now()-3_600_000});await page.clock.pauseAt(Date.now());api=await forecastDatabase();"
+    },
+    {
+      "file": "tests/forecast.spec.js",
+      "before": "mock.timers.tick(1000);await page.clock.setFixedTime(Date.now());",
+      "after": "mock.timers.tick(1000);await page.clock.setSystemTime(Date.now());"
+    },
+    {
+      "file": "tests/forecast.spec.js",
+      "before": "mock.timers.tick(3000);await page.clock.setFixedTime(Date.now());",
+      "after": "mock.timers.tick(3000);await page.clock.runFor(3000);"
     }
   ]
 }
