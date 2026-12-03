@@ -6,12 +6,12 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: fabos-explicit-main-preview-release-20261124
+  group: fabos-explicit-main-preview-release-v02033
   cancel-in-progress: false
 jobs:
   build:
     name: Reverify pinned synthetic FABOS site
-    if: ${{ startsWith(github.event.head_commit.message, 'FABOS_LIVE_PREVIEW_APPROVED_20261124') }}
+    if: ${{ startsWith(github.event.head_commit.message, 'FABOS_LIVE_PREVIEW_APPROVED_20261203_V02033') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     container:
@@ -22,10 +22,13 @@ jobs:
       - name: Checkout audited, completely synthetic FABOS release
         uses: actions/checkout@v4
         with:
-          ref: 4d13693652c3e27c12ce1f71a62aa4c01094e274
+          ref: 7493b9d50a7950a8c86b9e41f7a61ae4b5ad85bc
           persist-credentials: false
       - name: Protect the exact audited website source
-        run: test "$GITHUB_SHA" != "4d13693652c3e27c12ce1f71a62aa4c01094e274" && node --check scripts/pages/build.js && node --check scripts/pages/browser-workspace.js
+        run: |
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)" = "7493b9d50a7950a8c86b9e41f7a61ae4b5ad85bc"
+          node --check scripts/pages/build.js
+          node --check scripts/pages/browser-workspace.js
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
