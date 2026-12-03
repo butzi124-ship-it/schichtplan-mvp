@@ -1,6 +1,6 @@
 'use strict';
 // Bridge the existing one-piece counter to the public synthetic workspace.
-function sharedDemoCounts(client, workspace, seed, rows, actor, isPaused) {
+function sharedDemoCounts(client, workspace, seed, rows, actor, selectedRole, isPaused) {
  const denied=message=>({data:null,error:{code:'FABOS_DEMO',message}});
  return (table)=>{
   const query=client.from(table);
@@ -15,8 +15,9 @@ function sharedDemoCounts(client, workspace, seed, rows, actor, isPaused) {
     const op=snapshot.data.operations.find(o=>o.id===row.station_id);
     const order=snapshot.data.orders.find(o=>o.id===row.order_id);
     const manager=snapshot.data.employees.find(e=>e.id===actor.uid);
+    const managed=snapshot.data.departments.some(d=>d.id===op?.department_id&&d.leader_employee_id===manager?.id);
     if(!op||!order||op.order_id!==order.id||op.state!=='running'||
-     (actor.role!=='admin'&&(actor.role!=='department_admin'||op.department_id!==manager?.department_id)))
+     (selectedRole!=='master'&&(actor.role!=='department_admin'||!managed||op.department_id!==manager?.department_id)))
      return denied('Arbeitsgang nicht offen oder nicht im eigenen Bereich.');
     if(op.good_qty!==row.good_qty)return denied('Stückzahl hat sich geändert. Seite neu laden.');
     if(patch.good_qty<0||patch.good_qty>order.ba_quantity)return denied('Menge liegt außerhalb des fiktiven Auftrags.');

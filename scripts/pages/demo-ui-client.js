@@ -10,7 +10,9 @@
  if(!data||!Array.isArray(data.operations))throw Error('Demo-Datensatz fehlt');
  const params=new URLSearchParams(location.search);
  const role=['master','admin','lead','employee'].includes(params.get('role'))?params.get('role'):'employee';
-  const master=role==='master'||role==='admin';
+ const master=role==='master'||role==='admin';
+ const canManageOp=op=>role==='master'||(role==='lead'&&op.department_id===actor.department_id);
+ const canBookOp=op=>canManageOp(op)||(role==='employee'&&op.department_id===actor.department_id&&op.assigned_employee_id===actor.employee_id);
  const fr=data.departments.find(d=>d.code==='FR');
  const requestedDept=data.departments.find(d=>d.code===params.get('department'))||fr;
   const lead=data.employees.find(e=>e.id===requestedDept.leader_employee_id);
@@ -42,7 +44,7 @@
  $('appLink').href='./app.html?'+moduleParams;
  $('fullPlanLink').href='./maschinenbelegung.html?'+moduleParams;
  $('asof').textContent='Planungsstand: '+fmt(data.as_of);
- if(role==='employee'){$('approvalNav').hidden=true;$('appLink').hidden=true;}
+ if(role==='employee'||role==='admin')$('approvalNav').hidden=true;
   if(!master)$('peopleNav').hidden=true;
   $('resetDemo').hidden=!master;
  $('exportDemo').hidden=!master;
@@ -119,7 +121,7 @@
   }).join('')||'<p class="fab-empty">Keine Betriebsaufträge zugeordnet.</p>';
  }
  function approvalOps(){
-  if(role==='employee')return [];
+  if(role==='employee'||role==='admin')return [];
   const dept=state.dept;
   return data.operations.filter(op=>(dept==='all'||op.department_id===dept)&&(op.state==='running'||op.state==='queued')).sort((a,b)=>a.planned_start.localeCompare(b.planned_start));
  }
@@ -131,7 +133,7 @@
   }).join('')||'<div class="fab-empty">In dieser Abteilung sind keine offenen Freigaben simuliert.</div>';
  }
  function switchTab(tab){
-  if((tab==='approvals'&&role==='employee')||(tab==='people'&&!master))return;
+  if((tab==='approvals'&&(role==='employee'||role==='admin'))||(tab==='people'&&!master))return;
   state.tab=tab;
   document.querySelectorAll('.fab-nav[data-tab]').forEach(el=>el.classList.toggle('active',el.dataset.tab===tab));
   $('machineView').hidden=tab!=='machines';$('ordersView').hidden=tab!=='orders';$('approvalView').hidden=tab!=='approvals';$('peopleView').hidden=tab!=='people';
@@ -148,14 +150,14 @@
    '<span class="fab-staff-meta">'+(e.role==='department_admin'?'Abteilungsleitung':'Mitarbeiter')+'</span></div>').join('')+'</article>').join('');
  }
  function operationActions(op,m){
-  if(!op)return '';
+  if(!op||!canBookOp(op))return '';
   if(personalPause.isPaused())return '<p role="status">In Pause (Simulation). Für Testbuchungen zuerst zurückmelden.</p>';
   const order=byOrder.get(op.order_id),pred=op.predecessor_op_id&&data.operations.find(x=>x.id===op.predecessor_op_id);
   const canStart=op.state==='queued'&&(!pred||pred.state==='completed')&&!current(m);
   return '<div class="fab-action-row">'+
    (op.state==='queued'?'<button type="button" class="fab-approve" data-start="'+esc(op.id)+'" '+(canStart?'':'disabled title="Vorgänger-OP offen oder Maschine belegt"')+'>Arbeitsgang starten</button>':'')+
    (op.state==='running'?'<label>Gutteile <input id="bookQty" class="fab-count-input" type="number" min="1" max="'+Math.max(1,order.ba_quantity-op.good_qty)+'" value="1"></label><button type="button" class="fab-approve" data-book="'+esc(op.id)+'">Menge buchen</button><button type="button" class="fab-second" data-finish="'+esc(op.id)+'" '+(op.good_qty<order.ba_quantity?'disabled':'')+'>Arbeitsgang abschließen</button>':'')+'</div>'+
-   (role!=='employee'&&op.state!=='completed'?'<label>Mitarbeiter umteilen <select data-assign-op="'+esc(op.id)+'">'+options(data.employees.filter(e=>e.department_id===op.department_id&&e.is_active),op.assigned_employee_id)+'</select></label>':'');
+   (canManageOp(op)&&op.state!=='completed'?'<label>Mitarbeiter umteilen <select data-assign-op="'+esc(op.id)+'">'+options(data.employees.filter(e=>e.department_id===op.department_id&&e.is_active),op.assigned_employee_id)+'</select></label>':'');
  }
  function changed(){persistDemo();render();switchTab(state.tab);}
  function fillOrderOptions(){
@@ -168,10 +170,10 @@
  }
  $('newOrderDepartment').addEventListener('change',fillOrderOptions);
  $('newOrderForm').addEventListener('submit',event=>{
-  event.preventDefault();if(role==='employee')return;
+  event.preventDefault();if(role!=='lead'&&role!=='master')return;
   const v=new FormData(event.currentTarget),qty=Number(v.get('qty'));
   const dept=byDept.get(v.get('department')),machine=data.machines.find(m=>m.id===v.get('machine')),person=byEmp.get(v.get('employee'));
-  if(!dept||!machine||!person||dept.id!==machine.department_id||dept.id!==person.department_id||!Number.isSafeInteger(qty)||qty<1||qty>100000)return;
+  if(!dept||!canManageOp({department_id:dept.id})||!machine||!person||!person.is_active||dept.id!==machine.department_id||dept.id!==person.department_id||!Number.isSafeInteger(qty)||qty<1||qty>100000)return;
   const n=900001+data.orders.filter(o=>o.ba_number.startsWith('BA-9')).length,number='BA-'+n,id='test-order-'+n,opid='test-op-'+n;
   if(data.orders.some(o=>o.ba_number===number))return;
   const start=new Date(Math.max(Date.now(),Date.parse(data.as_of))).toISOString(),duration=45+qty*3;
@@ -194,13 +196,17 @@
    alert('Diesem Mitarbeiter sind noch offene Arbeitsgänge in seiner bisherigen Abteilung zugeteilt. Bitte diese zuerst umteilen.');
    renderPeople();return;
   }
+  if(data.shift_assignments?.some(s=>s.employee_id===emp.id&&s.department_id!==d.id)){
+   alert('Für diesen Mitarbeiter sind noch Schichten geplant. Bitte zuerst aus der Schichtplanung entfernen.');
+   renderPeople();return;
+  }
   emp.department_id=d.id;emp.department=d.name;changed();
  });
  $('machineDetail').addEventListener('click',event=>{
   if(personalPause.isPaused())return;
   const b=event.target.closest('button');if(!b)return;const id=b.dataset.start||b.dataset.book||b.dataset.finish,op=data.operations.find(x=>x.id===id);
   if(!op)return;const o=byOrder.get(op.order_id),m=data.machines.find(x=>x.id===op.machine_id);
-  if(role==='employee'&&op.department_id!==actor.department_id)return;
+  if(!canBookOp(op))return;
   if(b.dataset.start&&op.state==='queued'&&!current(m)&&(!op.predecessor_op_id||data.operations.find(x=>x.id===op.predecessor_op_id)?.state==='completed')){
    op.state='running';o.status='running';changed();
   }else if(b.dataset.book&&op.state==='running'){
@@ -214,7 +220,7 @@
  $('machineDetail').addEventListener('change',event=>{
   const el=event.target.closest('[data-assign-op]');if(!el||role==='employee')return;
   const op=data.operations.find(x=>x.id===el.dataset.assignOp),emp=byEmp.get(el.value);
-  if(!op||!emp||op.department_id!==emp.department_id||(role==='lead'&&op.department_id!==actor.department_id))return;
+  if(!op||!emp||!emp.is_active||!canManageOp(op)||op.state==='completed'||op.department_id!==emp.department_id)return;
   op.assigned_employee_id=emp.id;changed();
  });
  $('orderCards').addEventListener('click',event=>{
@@ -246,14 +252,14 @@
   }catch(err){alert('Testdatei wurde nicht geladen: '+err.message);}
   finally{input.value='';}
  });
- if(role==='employee')$('newOrderPanel').hidden=true;
+ if(role==='employee'||role==='admin')$('newOrderPanel').hidden=true;
  fillOrderOptions();
 
  document.querySelectorAll('.fab-nav[data-tab]').forEach(el=>el.addEventListener('click',()=>switchTab(el.dataset.tab)));
  departmentFilter.addEventListener('change',e=>{state.dept=e.target.value;state.machine=null;render();});
  $('machineSearch').addEventListener('input',e=>{state.search=e.target.value.trim().toLocaleLowerCase('de-DE');renderMachines();});
  $('machineCards').addEventListener('click',e=>{const btn=e.target.closest('[data-machine]');if(!btn)return;state.machine=btn.dataset.machine;renderMachines();});
- $('approvalCards').addEventListener('click',e=>{const btn=e.target.closest('[data-approve]');if(!btn)return;state.approved.add(btn.dataset.approve);persistDemo();renderMetrics();renderApprovals();});
+ $('approvalCards').addEventListener('click',e=>{const btn=e.target.closest('[data-approve]');if(!btn||!approvalOps().some(op=>op.id===btn.dataset.approve&&canManageOp(op)))return;state.approved.add(btn.dataset.approve);persistDemo();renderMetrics();renderApprovals();});
  function render(){renderMetrics();renderMachines();renderOrders();renderApprovals();renderPeople();}
  render();switchTab(role==='lead'?'approvals':'machines');
  window.__FABOS_COCKPIT_READY=true;

@@ -116,3 +116,10 @@ Die Browserprüfung führt den Wechsel vom Cockpit zur Modulansicht, die persön
 Pausensteuerung samt Neuladen und die Gutteilbuchung zurück ins Cockpit auf Desktop,
 Tablet und 390-px-Ansicht aus. Keine Produktivlogik, echte Konten oder Referenzbilder
 geändert. Veröffentlichung und Review bleiben getrennte Entscheidungen.
+
+## Integrationsstand v0.20.27 (#71) – Schichten und Buchungsrollen
+
+- Die Abteilungsleitung verwaltet in „Weitere Module → Personalverwaltung“ fiktive Tageszuteilungen für aktive Mitarbeitende der eigenen Abteilung. Neue Zuteilungen ersetzen am ausgewählten Datum die bisherige Schicht derselben Person; Entfernen ist möglich. Der alte Rotationsplan bleibt deaktiviert. Automatische Rotation, Abwesenheitsabläufe, Arbeitszeitprüfung und die technische Admin-Personalpflege sind nicht Teil dieses Zeitplans.
+- „Weitere Module → Start / Dashboard → Meine Schichten“ zeigt Mitarbeitenden ihre persönlichen Zuteilungen. Der gleiche Browserstand speichert Schichten, synchronisiert Tabs und berücksichtigt Schichten bei Sicherung, Wiederherstellung und Reset. Alt-Sicherungen ohne Schichten bleiben lesbar.
+- Die Leitung kann in der zugeteilten Abteilung buchen und freigeben. Mitarbeitende buchen im Cockpit ausschließlich am eigenen zugeteilten OP. Der technische Admin hat allein aus seiner Rolle keine operativen Buchungsrechte; der separate Demo-Master bleibt für Testzwecke verfügbar.
+- Im statischen Build bleibt es eine Rollen-Simulation. Weitere serverabhängige Module sind separat abzunehmen; es wurde keine produktive Berechtigung geändert und nichts veröffentlicht.

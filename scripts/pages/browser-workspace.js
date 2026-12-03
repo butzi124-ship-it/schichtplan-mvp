@@ -35,11 +35,25 @@
   if(d.operations.some(op=>{
    const m=machines.get(op.machine_id),e=employees.get(op.assigned_employee_id),o=orders.get(op.order_id);
    return !m||!e||!o||!depts.has(op.department_id)||m.department_id!==op.department_id||
-    e.department_id!==op.department_id||
+    (op.state!=='completed'&&e.department_id!==op.department_id)||
     !['running','queued','completed'].includes(op.state)||
     !Number.isSafeInteger(op.good_qty)||op.good_qty<0||op.good_qty>o.ba_quantity||
     (op.predecessor_op_id!==null&&op.predecessor_op_id!==undefined&&!operations.has(op.predecessor_op_id));
   }))return false;
+  if(d.shift_assignments!==undefined){
+   if(!Array.isArray(d.shift_assignments)||d.shift_assignments.length>10000)return false;
+   const slots=new Set();
+   for(const s of d.shift_assignments){
+    if(!s||typeof s!=='object'||!/^20\d{2}-\d{2}-\d{2}$/.test(s.date)||
+       Number.isNaN(Date.parse(s.date))||new Date(s.date).toISOString().slice(0,10)!==s.date||
+       !['early','late','night','day'].includes(s.shift_key)||!depts.has(s.department_id))return false;
+    const person=employees.get(s.employee_id);
+    if(person?.department_id!==s.department_id||person.role!=='employee'||person.is_active===false)return false;
+    const slot=JSON.stringify([s.date,s.employee_id]);
+    if(slots.has(slot))return false;
+    slots.add(slot);
+   }
+  }
   if(snapshot.approved.some(id=>!operations.has(id)))return false;
   return true;
  }

@@ -28,10 +28,25 @@ function build(){
  const tailwind=path.join(DIST,'tests','fixtures');fs.mkdirSync(tailwind,{recursive:true});
  fs.copyFileSync(path.join(ROOT,'tests/fixtures/app-tailwind.css'),path.join(tailwind,'app-tailwind.css'));
  let app=fs.readFileSync(path.join(ROOT,'schichtplan_mvp.js'),'utf8');
+ // Change only the generated Pages app, keeping protected product logic untouched.
+ const hooks=[
+  ["  if (currentUser.role === \"department_admin\") tabs.push(\"produktion\");", "  if (currentUser.role === \"department_admin\") {\n    tabs.push(\"produktion\");\n    if (window.FabosDemoShiftPlanning?.canPlan() && !tabs.includes(\"personalverwaltung\")) tabs.push(\"personalverwaltung\");\n  }"],
+  ["        ? renderMyShifts()", "        ? window.FabosDemoShiftPlanning.renderEmployee()"],
+  ["function renderPersonalManagement() {\n  if (!canManagePersonnel()) {", "function renderPersonalManagement() {\n  if (window.FabosDemoShiftPlanning.canPlan() && currentUser?.role === \"department_admin\") {\n    return `<div class=\"bg-white rounded-xl shadow p-4 space-y-4\">\n      <h2 class=\"text-lg font-semibold\">Personalverwaltung</h2>\n      ${window.FabosDemoShiftPlanning.renderLead()}\n    </div>`;\n  }\n  if (!canManagePersonnel()) {"],
+  ["function renderProductionStationEmployeeCounter(station, entry, canEdit) {", "function renderProductionStationEmployeeCounter(station, entry, canEdit) {\n  if (window.__FABOS_SHIFT_CONTEXT?.role === \"admin\") canEdit = false;"],
+ ];
+ for(const [before,after] of hooks){
+  if(app.split(before).length!==2)throw Error('Missing or ambiguous Pages source hook: '+before);
+  app=app.replace(before,after);
+ }
  app=hideInternalNames(app);
  fs.writeFileSync(path.join(DIST,'schichtplan_mvp.js'),app);
  const {data,rows}=buildDemoPreview(rowsByTable);
   if(data.departments.length!==8||data.employees.length!==50||data.machines.length!==48||data.orders.length!==50||rows.production_orders.length!==50)throw Error('Incomplete FABOS seeded test environment');
+ // Synthetic shift hours; do not activate the retired company rotation.
+ for(const [key,name,start,end] of [['late','Spätschicht','14:00','22:00'],['night','Nachtschicht','22:00','06:00']]){
+  rows.shift_definitions.push({id:'shift-'+key,shift_key:key,name,start_time:start,end_time:end,requires_time:true,active:true});
+ }
  const actors={
   admin:{role:'admin',uid:'00000000-0000-4000-8000-000000000001',name:'FABOS Administration'},
   lead:{role:'department_admin',uid:'00000000-0000-4000-8000-000000000002',name:data.employees[5].display_name},
@@ -60,13 +75,14 @@ function build(){
   const person=role==='lead'?data.employees.find(e=>e.id===dept.leader_employee_id)
     :role==='employee'?(data.employees.find(e=>e.id===params.get('employee')&&e.role==='employee')||data.employees.find(e=>e.department_id===defaultDept.id&&e.role==='employee')):null;
   const actor=person?{role:person.role,uid:person.id,name:person.display_name}:actors.admin;
+  window.__FABOS_SHIFT_CONTEXT={seed,role,actor,definitions:rows.shift_definitions};
   if(person)rows.employees.find(e=>e.id===person.id).auth_user_id=actor.uid;
   (${installSupabaseMock.toString()})(rows);window.__PREVIEW_ACTORS=actors;window.__PREVIEW_ACTOR=actor;
   window.__FABOS_PAGES_EXPECTED={employees:rows.employees.length,orders:rows.production_orders.length};
   const make=window.supabase.createClient;
   window.supabase.createClient=(...args)=>{
    const client=make(...args);
-   return {...client,from:(${sharedDemoCounts.toString()})(client,workspace,seed,rows,actor,
+   return {...client,from:(${sharedDemoCounts.toString()})(client,workspace,seed,rows,actor,role,
     ()=>document.querySelector('.fab-personal-pause')?.dataset.paused==='true'),
     rpc:async()=>({data:null,error:{code:'42501',message:'No shared database in this browser-only preview'}})};
   };
@@ -85,12 +101,13 @@ function build(){
  html=html.replace('<section id="loginBox"','<section style="display:none!important" id="loginBox"');
  html=hideInternalNames(html);
  html=html.replace('</head>','<link rel="stylesheet" href="./css/pages-pause.css"></head>');
- html=html.replace('</body>','<script src="./demo-pause.js"></script><script src="./pages-boot.js"></script></body>');
+ html=html.replace('</body>','<script src="./demo-pause.js"></script><script src="./demo-shift-planning.js"></script><script src="./pages-boot.js"></script></body>');
  fs.writeFileSync(path.join(DIST,'app.html'),html);
  fs.copyFileSync(path.join(ROOT,'scripts/pages/role-login.html'),path.join(DIST,'index.html'));
  fs.writeFileSync(path.join(DIST,'schichtplan_mvp.html'),'<!doctype html><html lang="de"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./index.html"><title>FABOS</title><p>FABOS-Testanmeldung: <a href="./index.html">Weiter zur Rollenwahl</a></p></html>');
  fs.copyFileSync(path.join(ROOT,'scripts/pages/fertigung.html'),path.join(DIST,'fertigung.html'));
  fs.copyFileSync(path.join(ROOT,'scripts/pages/demo-ui-client.js'),path.join(DIST,'demo-ui-client.js'));
+ fs.copyFileSync(path.join(ROOT,'scripts/pages/demo-shift-planning.js'),path.join(DIST,'demo-shift-planning.js'));
  fs.copyFileSync(path.join(ROOT,'scripts/pages/demo-pause.js'),path.join(DIST,'demo-pause.js'));
  fs.copyFileSync(path.join(ROOT,'scripts/pages/browser-workspace.js'),path.join(DIST,'browser-workspace.js'));
  fs.writeFileSync(path.join(DIST,'demo-dataset.js'),'window.__FABOS_DEMO_DATA='+JSON.stringify(data)+';');
@@ -116,7 +133,7 @@ function build(){
  })();`);
  fs.writeFileSync(path.join(DIST,'.nojekyll'),'');
  // Public Pages must not ship real Supabase configuration, user passwords or live personal names.
- for(const name of ['index.html','schichtplan_mvp.html','app.html','fertigung.html','demo-dataset.js','demo-ui-client.js','demo-pause.js','browser-workspace.js','schichtplan_mvp.js','pages-bootstrap.js','pages-boot.js','pages-op-plan.js','maschinenbelegung.html']){
+ for(const name of ['index.html','schichtplan_mvp.html','app.html','fertigung.html','demo-dataset.js','demo-ui-client.js','demo-shift-planning.js','demo-pause.js','browser-workspace.js','schichtplan_mvp.js','pages-bootstrap.js','pages-boot.js','pages-op-plan.js','maschinenbelegung.html']){
   const data=fs.readFileSync(path.join(DIST,name),'utf8');
   if(/supabase\\.co|sb_publishable_|HUMBEL_PREVIEW_PASSWORDS|Lavdrim|Dashmir|Ardian/.test(data))throw Error('Forbidden production reference in published '+name);
  }

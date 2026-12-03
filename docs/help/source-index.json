@@ -1,5 +1,5 @@
 {
-  "schichtplan_mvp.js": "919ed60572381248c4da5e9c4cfb4f96f308b3c610050991b183be3f619d77d0",
+  "schichtplan_mvp.js": "106b7c20d01b9a2c9ff456149c3cd21315039db0d67f76d3bdc9507bef0cf9c3",
   "schichtplan_mvp.html": "84d434f997b9b349ceb9b85f06d453d1e908bcc778a6cd88d9a8545110386f57",
   "js/app-shell.js": "0b82bccaec5a938ad7e8363da012097507e9f3e232c59960f98f23ff62ba0e76",
   "js/article-master.js": "db5e1bfcd4130dd8ee19bb9402455069f1af50b73c573aa0f965a1d20af742b7",
@@ -22,14 +22,13 @@
   "css/app-shell.css": "fb00ed74254e66ab16fac9bf6af02e8aa49990fa943a8947ad704d0562251956",
   "css/home-dashboard.css": "fd9d4c62cdfa0997b579028b299c4efa024e47c55baecb479c360e28481430ed",
   "css/learning.css": "17af964722e3f6bcf9d2d32e4d907d602e71393c723ee455f99ae79bcf6c2a67",
+  "css/pages-demo.css": "d781536ce37545440a1a86a5f11c54a3fb1770ccd6a804ed58276f9fbb6553d7",
+  "css/pages-pause.css": "c6981df094a18adbff6f6019f4d4225d9ba7a75df9349f611a48063a2bc5f17d",
   "css/production-design.css": "b5f7daec41a4255aedc09a5b108f06ba5e1cf5e94f75c8f520c94ef01c1e06e3",
+  "css/shift-checklist-layout.css": "c9431e82a31e5a6d3ff91a362abc602faa430e1d41d4f7177198638b260c428f",
   "scripts/preview/server.js": "cafb34e88553192fae1cdcd7a0c0a7cc57d679e505e253fe32d46e27e480139d",
   "scripts/preview/backend.js": "6197d8ed0cf79d8a9b4d60c1995bb9defab15cb606af65922e2325e983ef2cb1",
   "scripts/preview/client.js": "c49e9065fc9fc2b4f7f31b19b36a0989a19997b2c211896a47d3b5fd2fd5bea0",
   "scripts/preview/boot.js": "10e79d5e89d8e8e0bc52c216fa9fd8878e72aaad4c76470412564c458d153fe7",
-  "tests/helpers/supabase-mock.js": "26964fab6825325700abba975887d8e1ccbe7b29741fa9c5750a90257970a5eb",
-  "css/pages-demo.css": "d781536ce37545440a1a86a5f11c54a3fb1770ccd6a804ed58276f9fbb6553d7",
-  "css/shift-checklist-layout.css": "c9431e82a31e5a6d3ff91a362abc602faa430e1d41d4f7177198638b260c428f",
-  "scripts/pages/browser-workspace.js": "552f11f3a5a58fef066fdf157f9ca3da16102641e9b84673472789ed1842289c",
-  "css/pages-pause.css": "c6981df094a18adbff6f6019f4d4225d9ba7a75df9349f611a48063a2bc5f17d"
+  "tests/helpers/supabase-mock.js": "26964fab6825325700abba975887d8e1ccbe7b29741fa9c5750a90257970a5eb"
 }

@@ -57,3 +57,20 @@ test('browser storage blocked falls back only to current tab, never to cloud',()
  w.reset();
  assert.equal(w.load(),null);
 });
+
+test('shift assignments are validated and included in workspace backup and reset',()=>{
+ const w=openWorkspace(store(),store()),data=makeDemoData(),snapshot={data,approved:[]};
+ const person=data.employees.find(e=>e.role==='employee');
+ const slot={employee_id:person.id,department_id:person.department_id,date:'2026-12-03',shift_key:'early'};
+ data.shift_assignments=[slot];
+ assert.equal(w.save(snapshot),true);
+ assert.equal(JSON.stringify(w.decode(w.encode(snapshot)).data.shift_assignments),JSON.stringify([slot]));
+ for(const invalid of [{date:'2026-02-31'},{department_id:data.departments.find(d=>d.id!==person.department_id).id},{shift_key:'unknown'},{employee_id:'unknown'}]){
+  data.shift_assignments=[{...slot,...invalid}];
+  assert.equal(w.valid(snapshot),false);
+ }
+ data.shift_assignments=[slot,{...slot,shift_key:'late'}];
+ assert.equal(w.valid(snapshot),false);
+ w.reset();
+ assert.equal(w.load(),null);
+});
