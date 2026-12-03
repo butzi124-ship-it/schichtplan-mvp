@@ -141,3 +141,9 @@ geändert. Veröffentlichung und Review bleiben getrennte Entscheidungen.
 - Der bestehende Zähler in der Produktionsansicht bucht Gutteile, Ausschuss und Abklärung für laufende fiktive OP. Ausschuss und Abklärung benötigen bei Hinzubuchung eine vorhandene 6M-Ursache; eine optionale Notiz bleibt im Produktionsprotokoll erhalten. Korrekturen bleiben als eigene Ereignisse sichtbar.
 - Gutteile aus dem Cockpit und Änderungen über den Zähler schreiben in das gleiche Protokoll. Rolle, Pausenstatus, aktuelle Menge und gemeinsames Auftragslimit werden vor dem Speichern geprüft. Menge und Protokollzeile werden in einem einzigen Browser-Stand gespeichert. Das Cockpit liest Ausschuss und Abklärung; das Protokoll bleibt nach Reload und in der Datensicherung sichtbar.
 - Die technische Administration bucht nicht operativ. Die Artikelrevisionen, eigenständige digitale Qualitätsprüfung, Lern-/Unterweisungsabläufe und serverseitige BA-Abschlusskette sind damit nicht abgenommen. Keine neue Anordnung, produktive Mengenbuchung oder Veröffentlichung.
+
+## Integrationsstand v0.20.31 (#71) – Artikelstamm
+
+- Die bestehende Artikelsuche zeigt fiktive Artikel und deren Revisionen aus dem gemeinsamen Browserstand. Die Leitung bearbeitet und veröffentlicht Revisionen ausschließlich für die eigene Abteilung; der fiktive Master für alle. Die technische Administration liest, ändert aber keine Artikel. Mitarbeitende können aktuell zugeordnete, freigegebene Artikel sehen.
+- Die Freigabe einer neuen Revision archiviert die vorherige. Bereits angelegte BA bleiben unverändert. Die Inhalte dieses fiktiven Artikelstamms sind im Browserbackup enthalten und bleiben nach Neuladen erhalten. Artikel-basierte BA-Anlage und zentrale Freigaben werden dadurch nicht simuliert.
+- Siehe [Modulmatrix v0.20.31](github-pages-module-matrix.md) für funktionsgenaue Grenzen und offene Bereiche.

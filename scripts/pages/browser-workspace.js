@@ -107,6 +107,24 @@
        typeof e.created_at!=='string'||!Number.isFinite(Date.parse(e.created_at)))return false;
    }
   }
+  if(d.article_revisions!==undefined){
+   const bounded=(x,n)=>typeof x==='string'&&x.length<=n;
+   if(!unique(d.article_revisions)||d.article_revisions.length>800)return false;
+   const keys=new Set(['designation','customer','drawing_number','drawing_revision','material','dimensions','specification','technical_notes',
+    'programs','fixtures','tools','equipment','inspection_notes','internal_notes']);
+   const versions=new Set(),open=new Set();
+   for(const r of d.article_revisions){
+    if(!bounded(r.id,80)||!r.id||!depts.has(r.department_id)||!bounded(r.article_number,80)||!r.article_number.trim()||
+       !['draft','released','archived'].includes(r.status)||!Number.isSafeInteger(r.revision)||r.revision<1||
+       !Number.isSafeInteger(r.row_version)||r.row_version<1||!bounded(r.created_by,150)||
+       !Number.isFinite(Date.parse(r.created_at))||!Number.isFinite(Date.parse(r.updated_at))||
+       !r.data||typeof r.data!=='object'||Array.isArray(r.data)||Object.entries(r.data).some(([k,v])=>!keys.has(k)||!bounded(v,12000)))return false;
+    const series=JSON.stringify([r.department_id,r.article_number.toUpperCase()]),version=series+':'+r.revision;
+    if(versions.has(version)||(r.status!=='archived'&&open.has(series+':'+r.status)))return false;
+    versions.add(version);
+    if(r.status!=='archived')open.add(series+':'+r.status);
+   }
+  }
   if(snapshot.approved.some(id=>!operations.has(id)))return false;
   return true;
  }

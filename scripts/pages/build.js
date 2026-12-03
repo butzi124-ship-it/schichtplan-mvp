@@ -8,6 +8,7 @@ const {sharedDemoCounts}=require('./shared-counts');
 const {demoInventory}=require('./demo-inventory');
 const {demoSetup}=require('./demo-setup');
 const {demoProductionCounts}=require('./demo-production-counts');
+const {demoArticles,seedDemoArticles}=require('./demo-articles');
 const ROOT=path.resolve(__dirname,'../..');
 const DIST=path.join(ROOT,'dist-pages');
 function copyDir(dir){
@@ -33,11 +34,14 @@ function build(){
  let app=fs.readFileSync(path.join(ROOT,'schichtplan_mvp.js'),'utf8');
  // Change only the generated Pages app, keeping protected product logic untouched.
  const hooks=[
+  ["  canCreate: () => canAccessProduction() && articleMaster.hasAccess(),", "  canCreate: () => false,"],
+  ["  canEnter: () => articleMaster.hasAccess(),", "  canEnter: () => false,"],
+  ["  operations,\n});\narticleMaster.bind(document);", "  operations: null,\n});\narticleMaster.bind(document);"],
   ["function renderProductionStationScrapClarifyControls(station, canEdit) {", "function renderProductionStationScrapClarifyControls(station, canEdit) {\n  if (window.__FABOS_SHIFT_CONTEXT?.role === \"admin\") canEdit = false;"],
   ["async function adjustProductionStationAmount(stationId, type, delta, options = {}) {", "async function adjustProductionStationAmount(stationId, type, delta, options = {}) {\n  if (window.FabosDemoProductionCounts) {\n    if (delta > 0 && !options.qaCauseId) return openProductionQaCauseModal(stationId, type);\n    const station = getProductionOrderStationById(stationId), anchor = `amount:${stationId}:${type}`;\n    const field = type === \"scrap\" ? \"scrap_total\" : \"clarify_total\";\n    const result = window.FabosDemoProductionCounts.book({operation:stationId, kind:type, delta:delta > 0 ? 1 : -1,\n      expected:station?.[field] || 0,cause:options.qaCauseId,note:options.note || \"\"});\n    if (result.error) {\n      setProductionStatus(result.error.message, true, anchor);\n      renderPreservingScroll(anchor);\n      return;\n    }\n    const op = result.data.op;\n    updateProductionOrderStationInState(stationId,{scrap_total:op.scrap_qty,clarify_total:op.clarify_qty || 0});\n    await refreshProductionStationEventsFromSupabase();\n    setProductionStatus(\"\");\n    renderPreservingScroll(anchor,options.scrollAnchorTop);\n    showProductionCounterFeedback(anchor,type,type === \"scrap\" ? \"Ausschuss gespeichert.\" : \"Abklärmenge gespeichert.\");\n    return;\n  }"],
   ["    content = renderModulePlaceholder(\n      \"Ausschuss / Abklärung\",\n      \"Ausschuss-Abklärung wird später mit Stückzahl und Protokoll verbunden.\",\n    );", "    content = renderProductionProtocolTab();"],
   ["  if (currentUser.role === \"employee\") tabs.push(\"werkzeugverwaltung\");", "  if (currentUser.role === \"employee\") { tabs.push(\"werkzeugverwaltung\"); if (!tabs.includes(\"produktion\")) tabs.push(\"produktion\"); }"],
-  ["function renderProduction() {", "function renderProduction() {\n  if (currentUser?.role === \"employee\") return `<div class=\"h-production bg-white rounded-xl shadow p-4\"><h2>Produktion</h2>${setupTimes.render()}</div>`;"],
+  ["function renderProduction() {", "function renderProduction() {\n  if (currentUser?.role === \"employee\" && state.productionSubTab !== \"articles\") return `<div class=\"h-production bg-white rounded-xl shadow p-4\"><h2>Produktion</h2>${articleMaster.hasAccess() ? `<button onclick=\"setProductionSubTab('articles')\">Artikelstamm</button>` : \"\"}${setupTimes.render()}</div>`;"],
   ["    content = renderModulePlaceholder(\n      \"Spannungen\",\n      \"Spannungen werden später Maschinen und Aufträgen zugeordnet.\",\n    );", "    content = setupTimes.render();"],
   ["${setupTimes.renderGeneral()}", "${[\"produktion\"].includes(currentTab) ? setupTimes.renderGeneral() : \"\"}"],
   ["  if (error) {\n    console.warn(\"Tool-Journal konnte nicht in Supabase gespeichert werden\", error);\n    state.toolJournal.unshift(localEntry);\n    return localEntry;\n  }\n\n  state.toolJournal.unshift(localEntry);\n  return localEntry;", "  // Pages writes the journal with the stock adjustment, then adds the original UI's description.\n  if (error) console.warn(\"Fiktiver Journaleintrag konnte nicht ergänzt werden\", error);\n  await loadToolJournalFromSupabase();\n  return localEntry;"],
@@ -50,6 +54,18 @@ function build(){
   if(app.split(before).length!==2)throw Error('Missing or ambiguous Pages source hook: '+before);
   app=app.replace(before,after);
  }
+ let articleSource=fs.readFileSync(path.join(ROOT,'js/article-master.js'),'utf8');
+ const articleHooks=[
+  ['function responsible(department) { return access()', 'function responsible(department) { return ["lead","master"].includes(root.__FABOS_SHIFT_CONTEXT?.role) && access()'],
+  ["${button('new','Neuer Artikel')}", '${["lead","master"].includes(root.__FABOS_SHIFT_CONTEXT?.role) ? button("new","Neuer Artikel") : ""}'],
+  ['        rows = [result, ...rows.filter(r => r.id !== result.id)];', '        rows = await rpc("article_master_list", {p_query:query});'],
+  ['      if (!access()) return;', '      if (!access() || !["lead","master"].includes(root.__FABOS_SHIFT_CONTEXT?.role)) return;'],
+ ];
+ for(const [before,after] of articleHooks){
+  if(articleSource.split(before).length!==2)throw Error('Missing or ambiguous Pages article hook: '+before);
+  articleSource=articleSource.replace(before,after);
+ }
+ fs.writeFileSync(path.join(DIST,'js','article-master.js'),articleSource);
  const setupSource=fs.readFileSync(path.join(ROOT,'js/setup-times.js'),'utf8');
  const pauseButton=`<button data-setup="\${data.paused?'return':'pause'}" \${busy?'disabled':''}>\${data.paused?'Aus Pause zurückmelden':'Zur Pause abmelden'}</button>`;
  if(setupSource.split(pauseButton).length!==2)throw Error('Missing or ambiguous Pages setup pause button');
@@ -87,6 +103,7 @@ function build(){
  for(const machine of data.machines)machine.name=visibleName(machine.name);
  for(const order of data.orders)order.ba_number=visibleName(order.ba_number);
  for(const op of data.operations)op.machine=visibleName(op.machine);
+ data.article_revisions=seedDemoArticles(data);
  const mock=`(()=>{const rows=${JSON.stringify(rows)},seed=${JSON.stringify(data)},workspace=window.FABOS_BROWSER_WORKSPACE,data=workspace.load()?.data||seed;
   const actors=${JSON.stringify(actors)},params=new URLSearchParams(location.search),requested=params.get('role');
   const role=['master','admin','lead','employee'].includes(requested)?requested:'admin';
@@ -110,8 +127,9 @@ function build(){
    const production=(${sharedDemoCounts.toString()})(client,rows,counts);
    const stock=(${demoInventory.toString()})(workspace,seed,rows,actor,role,paused);
    const setup=(${demoSetup.toString()})(workspace,seed,actor,role,paused);
+   const articles=(${demoArticles.toString()})(workspace,seed,actor,role);
    return {...client,from:table=>stock(table)||production(table),
-    rpc:async(name,body)=>(await setup(name,body))??{data:null,error:{code:'42501',message:'No shared database in this browser-only preview'}}};
+    rpc:async(name,body)=>(await setup(name,body))??(await articles(name,body))??{data:null,error:{code:'42501',message:'No shared database in this browser-only preview'}}};
   };
  })();window.__PREVIEW_DEMO=true;window.__PREVIEW_ONLINE=true;`;
  fs.writeFileSync(path.join(DIST,'pages-bootstrap.js'),mock);

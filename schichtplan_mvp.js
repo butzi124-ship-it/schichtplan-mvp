@@ -120,7 +120,7 @@ const DEFAULT_TOOL_LABELS = [
 const DEFAULT_TOOL_MANUFACTURERS = ["SixSigma", "SFS", "THAA"];
 const DEFAULT_TOOL_HOLDERS = ["HSK 100", "HSK 63"];
 
-const APP_VERSION = "0.20.30";
+const APP_VERSION = "0.20.31";
 const PRODUCTION_COUNTER_VIEW_KEY = "humbel.productionCounterView";
 let productionCounterViewPreference = "";
 const INVENTORY_MODE_ENABLED = false;
@@ -135,6 +135,7 @@ const HUMBEL_COLORS = Object.freeze({
   border: "#d8e2ee",
 });
 const VERSION_LOG = [
+  {"version":"0.20.31","date":"2026-12-03 09:41","changes":["Vorhandenen Artikelstamm mit fiktiven Abteilungen und lokal versionierten Entwürfen, Freigaben und Archivierung verbunden; vorhandene BA bleiben unverändert."]},
   {"version":"0.20.30","date":"2026-12-03 09:00","changes":["Gutteile, Ausschuss und Abklärung im fiktiven Browserstand mit bestehender 6M-Maske und Produktionsprotokoll verbunden; Mengen und Protokolleinträge werden gemeinsam gespeichert."]},
   {"version":"0.20.29","date":"2026-12-03 08:14","changes":["Vorhandene Rüstzeiterfassung der fiktiven GitHub-Pages-Demo mit Arbeitsgängen, Rüstmodus und lokal gespeicherten Zeitabschnitten verbunden."]},
   {"version":"0.20.28","date":"2026-12-03 07:27","changes":["Vorhandene Werkzeug-Entnahme, Einlagerung und Fach-Umlagerung in der fiktiven GitHub-Pages-Demo mit gemeinsamem Bestand und Journal verbunden."]},
