@@ -62,7 +62,7 @@ function demoArticles(workspace,seed,actor,role){
   if(action==='create'||action==='revise'){
    if(revisions.length>=800)return fail('22023','Testdatenspeicher ist voll.');
    result={id:crypto.randomUUID(),department_id:department,article_number:number,revision:Math.max(0,...family.map(r=>r.revision))+1,
-    row_version:1,status:'draft',created_at:now,updated_at:now,created_by:actor.uid,data:action==='revise'?{...row.data}:{...payload}};
+    row_version:1,status:'draft',created_at:now,updated_at:now,created_by:actor.uid,data:action==='revise'?{...row.data}:{...payload},operations:action==='revise'?structuredClone(row.operations||[]):[]};
    revisions.push(result);
   } else {
    result=action==='update'?touch({...row,data:{...payload}}):

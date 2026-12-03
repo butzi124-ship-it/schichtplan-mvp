@@ -10,6 +10,7 @@ const {demoSetup}=require('./demo-setup');
 const {demoProductionCounts}=require('./demo-production-counts');
 const {demoArticles,seedDemoArticles}=require('./demo-articles');
 const {demoLearning}=require('./demo-learning');
+const {demoArticleOrders,seedDemoArticlePlans}=require('./demo-article-orders');
 const ROOT=path.resolve(__dirname,'../..');
 const DIST=path.join(ROOT,'dist-pages');
 function copyDir(dir){
@@ -35,9 +36,8 @@ function build(){
  let app=fs.readFileSync(path.join(ROOT,'schichtplan_mvp.js'),'utf8');
  // Change only the generated Pages app, keeping protected product logic untouched.
  const hooks=[
-  ["  canCreate: () => canAccessProduction() && articleMaster.hasAccess(),", "  canCreate: () => false,"],
+  ["  canCreate: () => canAccessProduction() && articleMaster.hasAccess(),", '  canCreate: () => ["lead","master"].includes(window.__FABOS_SHIFT_CONTEXT?.role) && articleMaster.hasAccess(),'],
   ["  canEnter: () => articleMaster.hasAccess(),", "  canEnter: () => false,"],
-  ["  operations,\n});\narticleMaster.bind(document);", "  operations: null,\n});\narticleMaster.bind(document);"],
   ["function renderProductionStationScrapClarifyControls(station, canEdit) {", "function renderProductionStationScrapClarifyControls(station, canEdit) {\n  if (window.__FABOS_SHIFT_CONTEXT?.role === \"admin\") canEdit = false;"],
   ["async function adjustProductionStationAmount(stationId, type, delta, options = {}) {", "async function adjustProductionStationAmount(stationId, type, delta, options = {}) {\n  if (window.FabosDemoProductionCounts) {\n    if (delta > 0 && !options.qaCauseId) return openProductionQaCauseModal(stationId, type);\n    const station = getProductionOrderStationById(stationId), anchor = `amount:${stationId}:${type}`;\n    const field = type === \"scrap\" ? \"scrap_total\" : \"clarify_total\";\n    const result = window.FabosDemoProductionCounts.book({operation:stationId, kind:type, delta:delta > 0 ? 1 : -1,\n      expected:station?.[field] || 0,cause:options.qaCauseId,note:options.note || \"\"});\n    if (result.error) {\n      setProductionStatus(result.error.message, true, anchor);\n      renderPreservingScroll(anchor);\n      return;\n    }\n    const op = result.data.op;\n    updateProductionOrderStationInState(stationId,{scrap_total:op.scrap_qty,clarify_total:op.clarify_qty || 0});\n    await refreshProductionStationEventsFromSupabase();\n    setProductionStatus(\"\");\n    renderPreservingScroll(anchor,options.scrollAnchorTop);\n    showProductionCounterFeedback(anchor,type,type === \"scrap\" ? \"Ausschuss gespeichert.\" : \"Abklärmenge gespeichert.\");\n    return;\n  }"],
   ["    content = renderModulePlaceholder(\n      \"Ausschuss / Abklärung\",\n      \"Ausschuss-Abklärung wird später mit Stückzahl und Protokoll verbunden.\",\n    );", "    content = renderProductionProtocolTab();"],
@@ -55,6 +55,19 @@ function build(){
   if(app.split(before).length!==2)throw Error('Missing or ambiguous Pages source hook: '+before);
   app=app.replace(before,after);
  }
+ let opsSource=fs.readFileSync(path.join(ROOT,'js/operations.js'),'utf8');
+ const opsHooks=[
+  ['if(entry?.enabled())return entry.render();','/* Pages uses the existing article-based form below. */'],
+  ["const editable=row.status==='draft';", 'const editable=row.status==="draft"&&allowed();'],
+  ['${root.HUMBEL_OP_ROUTING_ENABLED===true?', '${false?'],
+  ['unveränderlicher Snapshot','Auftragskopie im Browser'],
+  ['Neue BA mit unveränderlichem OP-Snapshot angelegt.','Fiktiven BA mit OP-Kopie angelegt.'],
+ ];
+ for(const [before,after] of opsHooks){
+  if(opsSource.split(before).length!==2)throw Error('Missing or ambiguous Pages operations hook: '+before);
+  opsSource=opsSource.replace(before,after);
+ }
+ fs.writeFileSync(path.join(DIST,'js','operations.js'),opsSource);
  let articleSource=fs.readFileSync(path.join(ROOT,'js/article-master.js'),'utf8');
  const articleHooks=[
   ['function responsible(department) { return access()', 'function responsible(department) { return ["lead","master"].includes(root.__FABOS_SHIFT_CONTEXT?.role) && access()'],
@@ -127,6 +140,7 @@ function build(){
  for(const order of data.orders)order.ba_number=visibleName(order.ba_number);
  for(const op of data.operations)op.machine=visibleName(op.machine);
  data.article_revisions=seedDemoArticles(data);
+ seedDemoArticlePlans(data);
  const mock=`(()=>{const rows=${JSON.stringify(rows)},seed=${JSON.stringify(data)},workspace=window.FABOS_BROWSER_WORKSPACE,data=workspace.load()?.data||seed;
   const actors=${JSON.stringify(actors)},params=new URLSearchParams(location.search),requested=params.get('role');
   const role=['master','admin','lead','employee'].includes(requested)?requested:'admin';
@@ -152,8 +166,16 @@ function build(){
    const setup=(${demoSetup.toString()})(workspace,seed,actor,role,paused);
    const articles=(${demoArticles.toString()})(workspace,seed,actor,role);
    const learn=(${demoLearning.toString()})(workspace,seed,actor,role);
+   // Delay reading the Operations helpers until the scripts have loaded in this page.
+   const applyArticleOrder=(${demoArticleOrders.toString()})(workspace,seed,actor,role,
+    (...a)=>window.HumbelOperations.normalize(...a),(...a)=>window.HumbelOperations.parseBarcode(...a));
+   const articleOrders=async(name,body)=>{
+    const result=await applyArticleOrder(name,body);
+    if(name==='order_from_article'&&result?.data)(${projectProductionRows.toString()})(rows,workspace.load().data);
+    return result;
+   };
    return {...client,from:table=>stock(table)||production(table),
-    rpc:async(name,body)=>(await setup(name,body))??(await articles(name,body))??(await learn(name,body))??{data:null,error:{code:'42501',message:'No shared database in this browser-only preview'}}};
+    rpc:async(name,body)=>(await setup(name,body))??(await articles(name,body))??(await learn(name,body))??(await articleOrders(name,body))??{data:null,error:{code:'42501',message:'No shared database in this browser-only preview'}}};
   };
  })();window.__PREVIEW_DEMO=true;window.__PREVIEW_ONLINE=true;`;
  fs.writeFileSync(path.join(DIST,'pages-bootstrap.js'),mock);

@@ -153,3 +153,9 @@ geändert. Veröffentlichung und Review bleiben getrennte Entscheidungen.
 - Die bestehende Gamification-Ansicht bewertet zwei fiktive Fragen auf Abruf. Ergebnisse, Teilnahme und Verlauf bleiben in diesem Browser; die Rangliste bleibt privat, bis eine fiktive Person sie für die eigene Abteilung freigibt. Die Demo erzeugt keine automatischen Aufforderungen bei Maschinenarbeit.
 - Leitung/Master können eine fiktive Theorieübung zuweisen. Die zugeordnete Person kann sie bearbeiten; das Lernspiel und die Theorieübung bleiben getrennt. Das Testsystem stellt keinen arbeitsschutzrechtlichen Nachweis oder eine Tätigkeitsfreigabe aus.
 - Keine praktischen Bestätigungen, Autoren-/Curriculumverwaltung, serverseitige Lernplanung oder rechtswirksamen Nachweise in dieser Fassung. Siehe [Funktionsmatrix](github-pages-module-matrix.md).
+
+## Integrationsstand v0.20.33 (#71) – artikelbasierte BA und OP
+
+- Die bestehende Artikeldetailansicht lädt den Operationsplan. Die zuständige Test-Leitung kann Entwurfs-OP erfassen und speichern. Unbekannte Sollzeiten bleiben ausdrücklich unbekannt.
+- Die vorhandene BA-Maske erzeugt aus einer **freigegebenen** Artikelrevision mit OP-Plan einen fiktiven Auftrag. Menge, Termin, Nummer, Abteilung und Maschinenzuordnung werden geprüft. Die eigenständige Auftragskopie enthält Artikel- und OP-Stand; spätere Revisionen verändern sie nicht. Aufträge sind im Cockpit und im OP-Plan verfügbar. Die vorhandene BA-/OP-Codeeingabe öffnet die Auftragskopie, ohne Mengen zu buchen.
+- Diese Demo plant nur im Browser. Falls Sollzeiten fehlen, reserviert die fiktive Maschinenfolge einen technischen Mindestplatzhalter; davon darf keine echte Dauer abgeleitet werden. Der produktive BA-Abschluss und die serverseitige Qualitätsprüfung bleiben separat. Die bestehende Anordnung und das Live-System sind unverändert.

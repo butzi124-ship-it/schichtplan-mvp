@@ -109,8 +109,8 @@
    '<div class="fab-field"><small>Zugeordneter Mitarbeiter</small><strong>'+esc(person?.display_name||'Nicht zugeteilt')+'</strong></div>'+
    '<div class="fab-field"><small>Geplanter Start</small><strong>'+esc(fmt(op.planned_start))+'</strong></div>'+
    '<div class="fab-field"><small>Geplantes Ende</small><strong>'+esc(fmt(op.planned_end))+'</strong></div>'+
-   '<div class="fab-field"><small>Rüstzeit</small><strong>'+op.setup_minutes+' Minuten Soll'+actualSetup+'</strong></div>'+
-   '<div class="fab-field"><small>Zykluszeit / Teil</small><strong>'+op.cycle_seconds+' Sekunden</strong></div></div>'+
+   '<div class="fab-field"><small>Rüstzeit</small><strong>'+(op.setup_minutes===null?'Keine Sollzeit':op.setup_minutes+' Minuten Soll')+actualSetup+'</strong></div>'+
+   '<div class="fab-field"><small>Zykluszeit / Teil</small><strong>'+(op.cycle_seconds===null?'Nicht angegeben':op.cycle_seconds+' Sekunden')+'</strong></div></div>'+
    '<h3>Arbeitsanweisung</h3><p class="fab-instruction">'+esc(op.description)+'</p>'+
    '<div class="fab-field"><small>Simulierter Fertigungsfortschritt</small><strong>'+op.good_qty+' / '+order.ba_quantity+' Gutteile ('+ratio+' %)</strong><span>Ausschuss: '+op.scrap_qty+' · In Abklärung: '+(op.clarify_qty||0)+'</span></div><div class="fab-progress" role="progressbar" aria-valuenow="'+ratio+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+ratio+'%"></span></div>';
  }
@@ -188,8 +188,9 @@
   const v=new FormData(event.currentTarget),qty=Number(v.get('qty'));
   const dept=byDept.get(v.get('department')),machine=data.machines.find(m=>m.id===v.get('machine')),person=byEmp.get(v.get('employee'));
   if(!dept||!canManageOp({department_id:dept.id})||!machine||!person||!person.is_active||dept.id!==machine.department_id||dept.id!==person.department_id||!Number.isSafeInteger(qty)||qty<1||qty>100000)return;
-  const n=900001+data.orders.filter(o=>o.ba_number.startsWith('BA-9')).length,number='BA-'+n,id='test-order-'+n,opid='test-op-'+n;
-  if(data.orders.some(o=>o.ba_number===number))return;
+  let n=900001;
+  while(data.orders.some(o=>o.ba_number==='BA-'+n))n++;
+  const number='BA-'+n,id='test-order-'+n,opid='test-op-'+n;
   const start=new Date(Math.max(Date.now(),Date.parse(data.as_of))).toISOString(),duration=45+qty*3;
   const order={id,ba_number:number,article_number:String(v.get('article_no')).trim(),article_name:String(v.get('article')).trim(),material:String(v.get('material')).trim(),ba_quantity:qty,release_at:start,operations:[opid],status:'queued',next_operation:opid,promised_date:new Date(Date.parse(start)+86400000).toISOString()};
   const op={id:opid,order_id:id,op_number:'010',sequence:1,department_id:dept.id,department:dept.name,machine_id:machine.id,machine:machine.name,machine_code:machine.machine_code,description:String(v.get('instruction')).trim(),setup_minutes:45,cycle_seconds:180,planned_minutes:duration,planned_start:start,planned_end:new Date(Date.parse(start)+duration*60000).toISOString(),state:'queued',good_qty:0,scrap_qty:0,assigned_employee_id:person.id,predecessor_op_id:null};
