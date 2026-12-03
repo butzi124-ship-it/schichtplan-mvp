@@ -131,3 +131,24 @@ test('fictional setup enforces scope, machine occupancy, retry and finished inte
  assert.equal(copy.data.setup_booking.runs[0].segments.length,2);
  assert.equal(copy.data.setup_booking.runs[0].segments[1].ended_at,copy.data.setup_booking.runs[0].ended_at);
 });
+test('fictitious production counts enforce shared capacity, roles, 6M cause and atomic protocol',()=>{
+ const {demoProductionCounts}=require('../../scripts/pages/demo-production-counts');
+ const w=openWorkspace(store(),store()),seed=makeDemoData();
+ const op=seed.operations.find(o=>o.state==='running');
+ const lead={uid:seed.departments.find(d=>d.id===op.department_id).leader_employee_id};
+ const book=demoProductionCounts(w,seed,lead,'lead',()=>false);
+ const admin=demoProductionCounts(w,seed,lead,'admin',()=>false);
+ const params={operation:op.id,kind:'scrap',delta:1,expected:0};
+ assert(admin.book({...params,cause:'qa-cause-human'}).error);
+ assert(book.book(params).error);
+ assert.equal(w.load(),null);
+ assert.equal(book.book({...params,cause:'qa-cause-human',note:'Fiktiv'}).error,null);
+ assert.equal(w.load().data.quantity_events[0].note,'Fiktiv');
+ assert.equal(w.load().data.operations.find(o=>o.id===op.id).scrap_qty,1);
+ const max=seed.orders.find(o=>o.id===op.order_id).ba_quantity;
+ assert(book.book({operation:op.id,kind:'good',delta:max-op.good_qty,expected:op.good_qty}).error);
+ assert.equal(book.book({operation:op.id,kind:'scrap',delta:-1,expected:1}).error,null);
+ assert.equal(book.book({operation:op.id,kind:'good',delta:max-op.good_qty,expected:op.good_qty}).error,null);
+ assert.equal(book.listed().length,3);
+ assert.equal(w.decode(w.encode(w.load())).data.operations.find(o=>o.id===op.id).good_qty,max);
+});

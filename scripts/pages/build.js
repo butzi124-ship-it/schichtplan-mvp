@@ -7,6 +7,7 @@ const {buildDemoPreview,renderDemoPlan,renderDemoPlanBody,projectProductionRows}
 const {sharedDemoCounts}=require('./shared-counts');
 const {demoInventory}=require('./demo-inventory');
 const {demoSetup}=require('./demo-setup');
+const {demoProductionCounts}=require('./demo-production-counts');
 const ROOT=path.resolve(__dirname,'../..');
 const DIST=path.join(ROOT,'dist-pages');
 function copyDir(dir){
@@ -32,6 +33,9 @@ function build(){
  let app=fs.readFileSync(path.join(ROOT,'schichtplan_mvp.js'),'utf8');
  // Change only the generated Pages app, keeping protected product logic untouched.
  const hooks=[
+  ["function renderProductionStationScrapClarifyControls(station, canEdit) {", "function renderProductionStationScrapClarifyControls(station, canEdit) {\n  if (window.__FABOS_SHIFT_CONTEXT?.role === \"admin\") canEdit = false;"],
+  ["async function adjustProductionStationAmount(stationId, type, delta, options = {}) {", "async function adjustProductionStationAmount(stationId, type, delta, options = {}) {\n  if (window.FabosDemoProductionCounts) {\n    if (delta > 0 && !options.qaCauseId) return openProductionQaCauseModal(stationId, type);\n    const station = getProductionOrderStationById(stationId), anchor = `amount:${stationId}:${type}`;\n    const field = type === \"scrap\" ? \"scrap_total\" : \"clarify_total\";\n    const result = window.FabosDemoProductionCounts.book({operation:stationId, kind:type, delta:delta > 0 ? 1 : -1,\n      expected:station?.[field] || 0,cause:options.qaCauseId,note:options.note || \"\"});\n    if (result.error) {\n      setProductionStatus(result.error.message, true, anchor);\n      renderPreservingScroll(anchor);\n      return;\n    }\n    const op = result.data.op;\n    updateProductionOrderStationInState(stationId,{scrap_total:op.scrap_qty,clarify_total:op.clarify_qty || 0});\n    await refreshProductionStationEventsFromSupabase();\n    setProductionStatus(\"\");\n    renderPreservingScroll(anchor,options.scrollAnchorTop);\n    showProductionCounterFeedback(anchor,type,type === \"scrap\" ? \"Ausschuss gespeichert.\" : \"Abklärmenge gespeichert.\");\n    return;\n  }"],
+  ["    content = renderModulePlaceholder(\n      \"Ausschuss / Abklärung\",\n      \"Ausschuss-Abklärung wird später mit Stückzahl und Protokoll verbunden.\",\n    );", "    content = renderProductionProtocolTab();"],
   ["  if (currentUser.role === \"employee\") tabs.push(\"werkzeugverwaltung\");", "  if (currentUser.role === \"employee\") { tabs.push(\"werkzeugverwaltung\"); if (!tabs.includes(\"produktion\")) tabs.push(\"produktion\"); }"],
   ["function renderProduction() {", "function renderProduction() {\n  if (currentUser?.role === \"employee\") return `<div class=\"h-production bg-white rounded-xl shadow p-4\"><h2>Produktion</h2>${setupTimes.render()}</div>`;"],
   ["    content = renderModulePlaceholder(\n      \"Spannungen\",\n      \"Spannungen werden später Maschinen und Aufträgen zugeordnet.\",\n    );", "    content = setupTimes.render();"],
@@ -101,7 +105,9 @@ function build(){
   window.supabase.createClient=(...args)=>{
    const client=make(...args);
    const paused=()=>document.querySelector('.fab-personal-pause')?.dataset.paused==='true';
-   const production=(${sharedDemoCounts.toString()})(client,workspace,seed,rows,actor,role,paused);
+   const counts=(${demoProductionCounts.toString()})(workspace,seed,actor,role,paused);
+   window.FabosDemoProductionCounts=counts;
+   const production=(${sharedDemoCounts.toString()})(client,rows,counts);
    const stock=(${demoInventory.toString()})(workspace,seed,rows,actor,role,paused);
    const setup=(${demoSetup.toString()})(workspace,seed,actor,role,paused);
    return {...client,from:table=>stock(table)||production(table),
@@ -128,6 +134,7 @@ function build(){
  fs.writeFileSync(path.join(DIST,'schichtplan_mvp.html'),'<!doctype html><html lang="de"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./index.html"><title>FABOS</title><p>FABOS-Testanmeldung: <a href="./index.html">Weiter zur Rollenwahl</a></p></html>');
  fs.copyFileSync(path.join(ROOT,'scripts/pages/fertigung.html'),path.join(DIST,'fertigung.html'));
  fs.copyFileSync(path.join(ROOT,'scripts/pages/demo-ui-client.js'),path.join(DIST,'demo-ui-client.js'));
+ fs.copyFileSync(path.join(ROOT,'scripts/pages/demo-production-counts.js'),path.join(DIST,'demo-production-counts.js'));
  fs.copyFileSync(path.join(ROOT,'scripts/pages/demo-setup.js'),path.join(DIST,'demo-setup.js'));
  fs.copyFileSync(path.join(ROOT,'scripts/pages/demo-shift-planning.js'),path.join(DIST,'demo-shift-planning.js'));
  fs.copyFileSync(path.join(ROOT,'scripts/pages/demo-pause.js'),path.join(DIST,'demo-pause.js'));
@@ -155,7 +162,7 @@ function build(){
  })();`);
  fs.writeFileSync(path.join(DIST,'.nojekyll'),'');
  // Public Pages must not ship real Supabase configuration, user passwords or live personal names.
- for(const name of ['index.html','schichtplan_mvp.html','app.html','fertigung.html','demo-dataset.js','demo-ui-client.js','demo-setup.js','demo-shift-planning.js','demo-pause.js','browser-workspace.js','schichtplan_mvp.js','pages-bootstrap.js','pages-boot.js','pages-op-plan.js','maschinenbelegung.html']){
+ for(const name of ['index.html','schichtplan_mvp.html','app.html','fertigung.html','demo-dataset.js','demo-ui-client.js','demo-production-counts.js','demo-setup.js','demo-shift-planning.js','demo-pause.js','browser-workspace.js','schichtplan_mvp.js','pages-bootstrap.js','pages-boot.js','pages-op-plan.js','maschinenbelegung.html']){
   const data=fs.readFileSync(path.join(DIST,name),'utf8');
   if(/supabase\\.co|sb_publishable_|HUMBEL_PREVIEW_PASSWORDS|Lavdrim|Dashmir|Ardian/.test(data))throw Error('Forbidden production reference in published '+name);
  }

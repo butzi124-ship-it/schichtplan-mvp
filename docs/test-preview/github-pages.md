@@ -135,3 +135,9 @@ geändert. Veröffentlichung und Review bleiben getrennte Entscheidungen.
 - „Produktion → Spannungen“ verwendet die vorhandene Rüstzeiterfassung. Leitung/Master dürfen geeignete OP rüsten; Mitarbeitende nur ihre eigenen OP. Der technische Admin kann die Rüstzeiten ansehen, jedoch weder starten noch buchen.
 - Interne und externe Rüstung werden getrennt erfasst; intern wird eine bereits belegte Maschine abgewiesen. Eigene Rüstzeit kann pausiert/beendet werden; das Beenden des Vorgangs schließt alle offenen Teilzeiten mit demselben lokalen Zeitpunkt. Das vorhandene Pausensymbol bleibt oben rechts. Cockpit und Modul lesen denselben fiktiven Stand.
 - Keine Serverzeit oder echte Zeitbuchung, keine Korrekturen und keine Arbeitsplatzübernahme in dieser Testfassung. Gespeicherte Zeitabschnitte sind in Backup, Reset und Tab-Synchronisation enthalten. Eine Rüstung muss vor dem OP-Abschluss beendet sein.
+
+## Integrationsstand v0.20.30 (#71) – Stückmengen und 6M-Protokoll
+
+- Der bestehende Zähler in der Produktionsansicht bucht Gutteile, Ausschuss und Abklärung für laufende fiktive OP. Ausschuss und Abklärung benötigen bei Hinzubuchung eine vorhandene 6M-Ursache; eine optionale Notiz bleibt im Produktionsprotokoll erhalten. Korrekturen bleiben als eigene Ereignisse sichtbar.
+- Gutteile aus dem Cockpit und Änderungen über den Zähler schreiben in das gleiche Protokoll. Rolle, Pausenstatus, aktuelle Menge und gemeinsames Auftragslimit werden vor dem Speichern geprüft. Menge und Protokollzeile werden in einem einzigen Browser-Stand gespeichert. Das Cockpit liest Ausschuss und Abklärung; das Protokoll bleibt nach Reload und in der Datensicherung sichtbar.
+- Die technische Administration bucht nicht operativ. Die Artikelrevisionen, eigenständige digitale Qualitätsprüfung, Lern-/Unterweisungsabläufe und serverseitige BA-Abschlusskette sind damit nicht abgenommen. Keine neue Anordnung, produktive Mengenbuchung oder Veröffentlichung.

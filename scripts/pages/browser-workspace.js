@@ -37,7 +37,10 @@
    return !m||!e||!o||!depts.has(op.department_id)||m.department_id!==op.department_id||
     (op.state!=='completed'&&e.department_id!==op.department_id)||
     !['running','queued','completed'].includes(op.state)||
-    !Number.isSafeInteger(op.good_qty)||op.good_qty<0||op.good_qty>o.ba_quantity||
+    !Number.isSafeInteger(op.good_qty)||op.good_qty<0||
+    !Number.isSafeInteger(op.scrap_qty)||op.scrap_qty<0||
+    (op.clarify_qty!==undefined&&(!Number.isSafeInteger(op.clarify_qty)||op.clarify_qty<0))||
+    op.good_qty+op.scrap_qty+(op.clarify_qty||0)>o.ba_quantity||
     (op.predecessor_op_id!==null&&op.predecessor_op_id!==undefined&&!operations.has(op.predecessor_op_id));
   }))return false;
   if(d.shift_assignments!==undefined){
@@ -88,6 +91,21 @@
     }
    }
    if(b.commands.some(x=>!uuid(x.id)||typeof x.signature!=='string'||x.signature.length>300||!(x.run_id===null||runIds.has(x.run_id))))return false;
+  }
+  if(d.quantity_events!==undefined){
+   if(!unique(d.quantity_events)||d.quantity_events.length>3000)return false;
+   const byOp=new Map(d.operations.map(op=>[op.id,op]));
+   for(const e of d.quantity_events){
+    const op=byOp.get(e.station_id);
+    if(typeof e.id!=='string'||!/^[a-f0-9-]{36}$/i.test(e.id)||!op||e.order_id!==op.order_id||
+       !['good','good_correction','scrap','scrap_correction','clarify','clarify_correction'].includes(e.event_type)||
+       !Number.isSafeInteger(e.qty)||!e.qty||Math.abs(e.qty)>100000||((e.qty<0)!==e.event_type.endsWith('_correction'))||
+       (e.employee_id!==null&&!employees.has(e.employee_id))||
+       (e.order_employee_id!==(e.event_type.startsWith('good')?'demo-staff-'+op.id:null))||
+       (['scrap','clarify'].includes(e.event_type)?!['qa-cause-human','qa-cause-machine'].includes(e.qa_cause_id):e.qa_cause_id!==null)||
+       (e.note!==null&&(typeof e.note!=='string'||e.note.length>400))||
+       typeof e.created_at!=='string'||!Number.isFinite(Date.parse(e.created_at)))return false;
+   }
   }
   if(snapshot.approved.some(id=>!operations.has(id)))return false;
   return true;

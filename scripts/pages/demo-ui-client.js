@@ -46,6 +46,7 @@
   }
   renderMachineDetail();
  });
+ const counts=window.FabosDemoCountFactory(workspace,data,setupActor,role,()=>personalPause.isPaused());
  $('roleLabel').textContent=actor.name+' · '+actor.role;
  const moduleParams=new URLSearchParams({role});
  if(role==='lead')moduleParams.set('department',requestedDept.code);
@@ -111,7 +112,7 @@
    '<div class="fab-field"><small>Rüstzeit</small><strong>'+op.setup_minutes+' Minuten Soll'+actualSetup+'</strong></div>'+
    '<div class="fab-field"><small>Zykluszeit / Teil</small><strong>'+op.cycle_seconds+' Sekunden</strong></div></div>'+
    '<h3>Arbeitsanweisung</h3><p class="fab-instruction">'+esc(op.description)+'</p>'+
-   '<div class="fab-field"><small>Simulierter Fertigungsfortschritt</small><strong>'+op.good_qty+' / '+order.ba_quantity+' Gutteile ('+ratio+' %)</strong></div><div class="fab-progress" role="progressbar" aria-valuenow="'+ratio+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+ratio+'%"></span></div>';
+   '<div class="fab-field"><small>Simulierter Fertigungsfortschritt</small><strong>'+op.good_qty+' / '+order.ba_quantity+' Gutteile ('+ratio+' %)</strong><span>Ausschuss: '+op.scrap_qty+' · In Abklärung: '+(op.clarify_qty||0)+'</span></div><div class="fab-progress" role="progressbar" aria-valuenow="'+ratio+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+ratio+'%"></span></div>';
  }
  function renderMachineDetail(){
   const m=data.machines.find(x=>x.id===state.machine);
@@ -169,7 +170,7 @@
   const canStart=op.state==='queued'&&(!pred||pred.state==='completed')&&!current(m)&&!machineInternallyBusy(m)&&!openSetup(op);
   return '<div class="fab-action-row">'+
    (op.state==='queued'?'<button type="button" class="fab-approve" data-start="'+esc(op.id)+'" '+(canStart?'':'disabled title="Vorgänger-OP offen oder Maschine belegt"')+'>Arbeitsgang starten</button>':'')+
-   (op.state==='running'?'<label>Gutteile <input id="bookQty" class="fab-count-input" type="number" min="1" max="'+Math.max(1,order.ba_quantity-op.good_qty)+'" value="1"></label><button type="button" class="fab-approve" data-book="'+esc(op.id)+'">Menge buchen</button><button type="button" class="fab-second" data-finish="'+esc(op.id)+'" '+(op.good_qty<order.ba_quantity||openSetup(op)?'disabled':'')+'>Arbeitsgang abschließen</button>':'')+'</div>'+
+   (op.state==='running'?'<label>Gutteile <input id="bookQty" class="fab-count-input" type="number" min="1" max="'+Math.max(1,order.ba_quantity-op.good_qty-op.scrap_qty-(op.clarify_qty||0))+'" value="1"></label><button type="button" class="fab-approve" data-book="'+esc(op.id)+'">Menge buchen</button><button type="button" class="fab-second" data-finish="'+esc(op.id)+'" '+(op.good_qty<order.ba_quantity||openSetup(op)?'disabled':'')+'>Arbeitsgang abschließen</button>':'')+'</div>'+
    (canManageOp(op)&&op.state!=='completed'?'<label>Mitarbeiter umteilen <select data-assign-op="'+esc(op.id)+'">'+options(data.employees.filter(e=>e.department_id===op.department_id&&e.is_active),op.assigned_employee_id)+'</select></label>':'');
  }
  function changed(){persistDemo();render();switchTab(state.tab);}
@@ -223,8 +224,11 @@
   if(b.dataset.start&&op.state==='queued'&&!current(m)&&!machineInternallyBusy(m)&&!openSetup(op)&&(!op.predecessor_op_id||data.operations.find(x=>x.id===op.predecessor_op_id)?.state==='completed')){
    op.state='running';o.status='running';changed();
   }else if(b.dataset.book&&op.state==='running'){
-   const qty=Number($('bookQty')?.value);if(!Number.isSafeInteger(qty)||qty<1||op.good_qty+qty>o.ba_quantity){alert('Ungültige Menge.');return;}
-   op.good_qty+=qty;changed();
+   const qty=Number($('bookQty')?.value);if(!Number.isSafeInteger(qty)||qty<1){alert('Ungültige Menge.');return;}
+   const result=counts.book({operation:op.id,kind:'good',delta:qty,expected:op.good_qty});
+   if(result.error){alert(result.error.message);return;}
+   Object.assign(op,result.data.op);data.quantity_events=result.data.events;
+   render();switchTab(state.tab);
   }else if(b.dataset.finish&&op.state==='running'&&op.good_qty===o.ba_quantity&&!openSetup(op)){
    op.state='completed';o.status=data.operations.filter(x=>x.order_id===o.id).every(x=>x.state==='completed')?'completed':'queued';
    o.next_operation=data.operations.find(x=>x.order_id===o.id&&x.state!=='completed')?.id||null;changed();

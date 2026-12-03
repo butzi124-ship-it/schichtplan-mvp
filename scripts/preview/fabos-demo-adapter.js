@@ -83,7 +83,7 @@ function projectProductionRows(rows, data) {
     name: 'Spannung 1 · OP ' + op.op_number, lock_name: true,
     op_number: op.op_number, time_status: 'ok',
     actual_time_minutes: op.state === 'completed' ? op.planned_minutes : null,
-    scrap_total: op.scrap_qty, clarify_total: 0, scrap_lifetime: op.scrap_qty, clarify_lifetime: 0,
+    scrap_total: op.scrap_qty, clarify_total: op.clarify_qty || 0, scrap_lifetime: op.scrap_qty, clarify_lifetime: op.clarify_qty || 0,
     created_at: op.planned_start, updated_at: data.as_of,
   }));
   rows.production_order_employees = [...current.values()].map(op => {
