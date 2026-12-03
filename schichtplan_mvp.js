@@ -102,6 +102,14 @@ const HUMBEL_COLORS = Object.freeze({
 const VERSION_LOG = [
   {"version":"0.9.1","date":"2026-11-24 12:25","changes":["Nur Release-Infrastruktur: einmalig freigegebene GitHub-Pages-Veröffentlichung der vollständig geprüften, ausschließlich fiktiven FABOS-Testversion v0.20.22 (Commit 4d13693652c3e27c12ce1f71a62aa4c01094e274) über geschütztes main vorbereitet.","Der Produktiv-Code und seine vorhandenen Geschäftsprozesse bleiben funktional unverändert; keine neuen Echtdaten, Datenbank-, Auth-, RLS-, Feature-Flag- oder externen Hostingänderungen."]},
   {
+    "version": "0.9.1",
+    "date": "2026-11-07 10:35",
+    "changes": [
+      "Dokumentation: verbindliche BA-/OP-Anforderungen zu eigenständiger BA-Verwaltung, Maschinenwahl, Rüstzeiten, Spannungszählung, Teilmengen, Nachfertigung, Klärfällen und Freigaben in docs/requirements/ba-op-shopfloor-2026-11-07.md; keine Funktionsaktivierung.",
+      "Alte widersprüchliche Planungsvorgaben ausdrücklich als überholt gekennzeichnet; keine produktive Datenbank-, Rollen-, Auth- oder Business-Logik-Änderung."
+    ]
+  },
+  {
     "version": "0.9.0",
     "date": "2026-11-06 11:36",
     "changes": [
