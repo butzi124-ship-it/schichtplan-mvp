@@ -74,3 +74,34 @@ test('shift assignments are validated and included in workspace backup and reset
  w.reset();
  assert.equal(w.load(),null);
 });
+test('fictional inventory enforces roles, stock, collisions and durable journal together',async()=>{
+ const {demoInventory}=require('../../scripts/pages/demo-inventory');
+ const w=openWorkspace(store(),store());
+ const seed=makeDemoData(),rows={tools:[]};
+ for(let i=1;i<=20;i++)rows.tools.push({id:'demo-tool-'+String(i).padStart(3,'0'),t_number:'T'+i,label:'Test tool',stock:4,shelf:i+'A',
+  ordered:false,ordered_qty:0,is_borrowed:false,borrowed_to:null,borrowed_at:null});
+ seed.inventory={tools:rows.tools.map(({t_number,label,...row})=>row),journal:[]};
+ const id=rows.tools[0].id;
+ const employee=demoInventory(w,seed,rows,{name:'Demo worker'},'employee',()=>false);
+ const admin=demoInventory(w,seed,rows,{name:'Demo admin'},'admin',()=>false);
+ const paused=demoInventory(w,seed,rows,{name:'Paused worker'},'employee',()=>true);
+ assert((await employee('tools').update({shelf:'26Y'}).eq('id',id)).error);
+ assert((await admin('tools').update({shelf:'2A'}).eq('id',id)).error);
+ assert((await admin('tools').update({stock:-1}).eq('id',id)).error);
+ assert((await paused('tools').update({stock:3}).eq('id',id)).error);
+ assert((await admin('tools').insert({label:'No fake success'})).error);
+ assert.equal(w.load(),null);
+ await admin('tools').select('*').eq('id',id).single();
+ assert.equal((await employee('tools').update({stock:2}).eq('id',id)).error,null);
+ assert((await admin('tools').update({stock:3}).eq('id',id)).error);
+ assert.equal(JSON.stringify(w.load().data.inventory.journal.map(j=>[j.stock_before,j.stock_after])),"[[4,2]]");
+ assert.equal((await employee('tool_journal').insert({tool_id:id,qty:2,stock_before:4,stock_after:2,action:'Manual withdrawal'})).error,null);
+ assert.equal(w.load().data.inventory.journal.length,1);
+ assert.equal(w.load().data.inventory.journal[0].action,'Manual withdrawal');
+ const copy=w.decode(w.encode(w.load()));
+ assert.equal(copy.data.inventory.tools[0].stock,2);
+ copy.data.inventory.tools[0].shelf='2A';
+ assert.equal(w.valid(copy),false);
+ w.reset();
+ assert.equal((await admin('tools').select('*').eq('id',id).single()).data.stock,4);
+});

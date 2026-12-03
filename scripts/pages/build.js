@@ -5,6 +5,7 @@ const path=require('node:path');
 const {rowsByTable,installSupabaseMock}=require('../../tests/helpers/supabase-mock');
 const {buildDemoPreview,renderDemoPlan,renderDemoPlanBody,projectProductionRows}=require('../preview/fabos-demo-adapter');
 const {sharedDemoCounts}=require('./shared-counts');
+const {demoInventory}=require('./demo-inventory');
 const ROOT=path.resolve(__dirname,'../..');
 const DIST=path.join(ROOT,'dist-pages');
 function copyDir(dir){
@@ -30,6 +31,7 @@ function build(){
  let app=fs.readFileSync(path.join(ROOT,'schichtplan_mvp.js'),'utf8');
  // Change only the generated Pages app, keeping protected product logic untouched.
  const hooks=[
+  ["  if (error) {\n    console.warn(\"Tool-Journal konnte nicht in Supabase gespeichert werden\", error);\n    state.toolJournal.unshift(localEntry);\n    return localEntry;\n  }\n\n  state.toolJournal.unshift(localEntry);\n  return localEntry;", "  // Pages writes the journal with the stock adjustment, then adds the original UI's description.\n  if (error) console.warn(\"Fiktiver Journaleintrag konnte nicht ergänzt werden\", error);\n  await loadToolJournalFromSupabase();\n  return localEntry;"],
   ["  if (currentUser.role === \"department_admin\") tabs.push(\"produktion\");", "  if (currentUser.role === \"department_admin\") {\n    tabs.push(\"produktion\");\n    if (window.FabosDemoShiftPlanning?.canPlan() && !tabs.includes(\"personalverwaltung\")) tabs.push(\"personalverwaltung\");\n  }"],
   ["        ? renderMyShifts()", "        ? window.FabosDemoShiftPlanning.renderEmployee()"],
   ["function renderPersonalManagement() {\n  if (!canManagePersonnel()) {", "function renderPersonalManagement() {\n  if (window.FabosDemoShiftPlanning.canPlan() && currentUser?.role === \"department_admin\") {\n    return `<div class=\"bg-white rounded-xl shadow p-4 space-y-4\">\n      <h2 class=\"text-lg font-semibold\">Personalverwaltung</h2>\n      ${window.FabosDemoShiftPlanning.renderLead()}\n    </div>`;\n  }\n  if (!canManagePersonnel()) {"],
@@ -61,7 +63,11 @@ function build(){
  }
  for(const machine of rows.production_machines)machine.name=visibleName(machine.name);
  for(const order of rows.production_orders)order.ba_number=visibleName(order.ba_number);
- for(const tool of rows.tools){tool.t_number=visibleName(tool.t_number);tool.article_no=visibleName(tool.article_no);}
+ for(const [i,tool] of rows.tools.entries()){
+  tool.t_number=visibleName(tool.t_number);tool.article_no=visibleName(tool.article_no);
+  tool.shelf=(i+1)+'A';
+ }
+ data.inventory={tools:rows.tools.map(t=>Object.fromEntries(['id','shelf','stock','ordered','ordered_qty','is_borrowed','borrowed_to','borrowed_at'].map(k=>[k,t[k]]))),journal:[]};
  for(const machine of data.machines)machine.name=visibleName(machine.name);
  for(const order of data.orders)order.ba_number=visibleName(order.ba_number);
  for(const op of data.operations)op.machine=visibleName(op.machine);
@@ -82,8 +88,10 @@ function build(){
   const make=window.supabase.createClient;
   window.supabase.createClient=(...args)=>{
    const client=make(...args);
-   return {...client,from:(${sharedDemoCounts.toString()})(client,workspace,seed,rows,actor,role,
-    ()=>document.querySelector('.fab-personal-pause')?.dataset.paused==='true'),
+   const paused=()=>document.querySelector('.fab-personal-pause')?.dataset.paused==='true';
+   const production=(${sharedDemoCounts.toString()})(client,workspace,seed,rows,actor,role,paused);
+   const stock=(${demoInventory.toString()})(workspace,seed,rows,actor,role,paused);
+   return {...client,from:table=>stock(table)||production(table),
     rpc:async()=>({data:null,error:{code:'42501',message:'No shared database in this browser-only preview'}})};
   };
  })();window.__PREVIEW_DEMO=true;window.__PREVIEW_ONLINE=true;`;

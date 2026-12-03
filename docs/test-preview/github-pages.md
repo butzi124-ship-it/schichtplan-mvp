@@ -123,3 +123,9 @@ geändert. Veröffentlichung und Review bleiben getrennte Entscheidungen.
 - „Weitere Module → Start / Dashboard → Meine Schichten“ zeigt Mitarbeitenden ihre persönlichen Zuteilungen. Der gleiche Browserstand speichert Schichten, synchronisiert Tabs und berücksichtigt Schichten bei Sicherung, Wiederherstellung und Reset. Alt-Sicherungen ohne Schichten bleiben lesbar.
 - Die Leitung kann in der zugeteilten Abteilung buchen und freigeben. Mitarbeitende buchen im Cockpit ausschließlich am eigenen zugeteilten OP. Der technische Admin hat allein aus seiner Rolle keine operativen Buchungsrechte; der separate Demo-Master bleibt für Testzwecke verfügbar.
 - Im statischen Build bleibt es eine Rollen-Simulation. Weitere serverabhängige Module sind separat abzunehmen; es wurde keine produktive Berechtigung geändert und nichts veröffentlicht.
+
+## Integrationsstand v0.20.28 (#71) – Werkzeug und Lager
+
+- Die bestehende Oberfläche verwendet dieselben 20 fiktiven Werkzeuge. Entnahme und Einlagerung sind als Mitarbeiter und Administration möglich. Die Administration kann außerdem zwischen gültigen freien Lagerfächern umlagern und einen **lokalen** Bestellstatus setzen. Es wird keine Bestellung versandt.
+- Bestand, Fach und pro Änderung ein Journalvorgang werden gemeinsam gespeichert und erscheinen nach Reload und in anderen Tabs. Export, Import und Reset benutzen denselben FABOS-Fantasiedatensatz. Ältere Backups ohne Werkzeuge öffnen mit dem fiktiven Startbestand. Ungültige Mengen, Rollen, konkurrierende Änderungen und belegte Fächer werden abgewiesen.
+- Werkzeug-Stammdatenänderungen (Anlegen, Bearbeiten, Löschen), Kamera-Hardware und deaktivierte Inventur sind nicht Teil dieser Abnahme. Keine produktive Werkzeugänderung, keine Veröffentlichung.

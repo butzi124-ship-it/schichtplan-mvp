@@ -9,7 +9,7 @@
  const KIND='FABOS_GITHUB_PAGES_FICTITIOUS_BACKUP';
  const FORMAT=1;
  const maxBytes=3*1024*1024;
- const unique=a=>Array.isArray(a)&&new Set(a.map(x=>x.id)).size===a.length;
+ const unique=a=>Array.isArray(a)&&a.every(x=>x&&typeof x==='object')&&new Set(a.map(x=>x.id)).size===a.length;
  function valid(snapshot){
   if(!snapshot||typeof snapshot!=='object'||Array.isArray(snapshot))return false;
   const d=snapshot.data;
@@ -53,6 +53,21 @@
     if(slots.has(slot))return false;
     slots.add(slot);
    }
+  }
+  if(d.inventory!==undefined){
+   const v=d.inventory,qty=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
+   const known=/^demo-tool-0(?:0[1-9]|1\d|20)$/;
+   if(!v||!unique(v.tools)||v.tools.length!==20||!unique(v.journal)||v.journal.length>2000||
+      new Set(v.tools.map(t=>t.shelf)).size!==20)return false;
+   if(v.tools.some(t=>!known.test(t.id)||!qty(t.stock)||!qty(t.ordered_qty)||
+      !/^(?:[1-9]|1\d|2[0-6])[A-Y]$/.test(t.shelf)||
+      typeof t.ordered!=='boolean'||t.ordered!==(t.ordered_qty>0)||typeof t.is_borrowed!=='boolean'||
+      (t.is_borrowed?(typeof t.borrowed_to!=='string'||!t.borrowed_to.trim()||t.borrowed_to.length>120||!Number.isFinite(Date.parse(t.borrowed_at))):
+      (t.borrowed_to!==null||t.borrowed_at!==null))))return false;
+   const bounded=(value,max)=>typeof value==='string'&&value.length<=max;
+   if(v.journal.some(j=>!bounded(j.id,80)||!known.test(j.tool_id)||!bounded(j.tool_t_number,30)||!bounded(j.tool_label,120)||
+      !bounded(j.action,250)||!bounded(j.user_name,150)||!Number.isFinite(Date.parse(j.created_at))||
+      !qty(j.qty)||!qty(j.stock_before)||!qty(j.stock_after)||j.qty!==Math.abs(j.stock_after-j.stock_before)))return false;
   }
   if(snapshot.approved.some(id=>!operations.has(id)))return false;
   return true;
