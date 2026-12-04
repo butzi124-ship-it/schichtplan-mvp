@@ -120,7 +120,7 @@ const DEFAULT_TOOL_LABELS = [
 const DEFAULT_TOOL_MANUFACTURERS = ["SixSigma", "SFS", "THAA"];
 const DEFAULT_TOOL_HOLDERS = ["HSK 100", "HSK 63"];
 
-const APP_VERSION = "0.20.33";
+const APP_VERSION = "0.20.35";
 const PRODUCTION_COUNTER_VIEW_KEY = "humbel.productionCounterView";
 let productionCounterViewPreference = "";
 const INVENTORY_MODE_ENABLED = false;
@@ -135,6 +135,8 @@ const HUMBEL_COLORS = Object.freeze({
   border: "#d8e2ee",
 });
 const VERSION_LOG = [
+  {"version":"0.20.35","date":"2026-12-04 16:26","changes":["Fiktive Schichtwoche 6.–11. Dezember ist im frischen Browser direkt unter Meine Schichten sichtbar. Gespeicherte Browserpläne bleiben unverändert; Wochenvorschlag bleibt verfügbar."]},
+  {"version":"0.20.34","date":"2026-12-04 05:25","changes":["Entwurf für die fiktive FABOS-Schichtplanung: gleichmäßige rotierende Abteilungsteams, Sonntagnacht, zeitlose Normalschicht für Leitungen und Wochenvorschlag ohne Überschreiben bestehender Zuteilungen.","Freitagnacht, Samstagmorgen und die Schichten auf Maschine 50 sind nur manuell belegbar. Keine Änderungen an produktiver Planung oder Betriebsdaten."]},
   {"version":"0.20.33","date":"2026-12-03 11:18","changes":["Vorhandene artikelbasierte BA-Anlage, Operationsplan und BA-/OP-Suche mit dem gemeinsamen fiktiven Browserstand verbunden. Spätere Artikelrevisionen ändern die Auftragskopie nicht."]},
   {"version":"0.20.32","date":"2026-12-03 10:30","changes":["Vorhandene Lern- und Unterweisungsansichten mit fiktiven Quizfragen, privatem Browser-Fortschritt und Theorieübungen verbunden. Kein praktischer Unterweisungsnachweis."]},
   {"version":"0.20.31","date":"2026-12-03 09:41","changes":["Vorhandenen Artikelstamm mit fiktiven Abteilungen und lokal versionierten Entwürfen, Freigaben und Archivierung verbunden; vorhandene BA bleiben unverändert."]},

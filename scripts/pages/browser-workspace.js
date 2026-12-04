@@ -45,13 +45,21 @@
   }))return false;
   if(d.shift_assignments!==undefined){
    if(!Array.isArray(d.shift_assignments)||d.shift_assignments.length>10000)return false;
-   const slots=new Set();
+   const slots=new Set(),machineSlots=new Set();
    for(const s of d.shift_assignments){
     if(!s||typeof s!=='object'||!/^20\d{2}-\d{2}-\d{2}$/.test(s.date)||
        Number.isNaN(Date.parse(s.date))||new Date(s.date).toISOString().slice(0,10)!==s.date||
-       !['early','late','night','day'].includes(s.shift_key)||!depts.has(s.department_id))return false;
+       !['early','late','night','day','m50_early','m50_late'].includes(s.shift_key)||!depts.has(s.department_id))return false;
     const person=employees.get(s.employee_id);
-    if(person?.department_id!==s.department_id||person.role!=='employee'||person.is_active===false)return false;
+    if(person?.department_id!==s.department_id||person.is_active===false)return false;
+    const dept=d.departments.find(x=>x.id===s.department_id);
+    const lead=dept?.leader_employee_id===person.id&&person.role==='department_admin';
+    if(s.shift_key.startsWith('m50_')){
+     const day=new Date(s.date).getUTCDay(), slot=s.date+':'+s.shift_key;
+     if(dept?.code!=='FR'||s.date<'2026-12-06'||day===0||day===6&&s.shift_key==='m50_late'||machineSlots.has(slot))return false;
+     machineSlots.add(slot);
+    }
+    if(person.role!=='employee'&&!(lead&&s.shift_key==='day'))return false;
     const slot=JSON.stringify([s.date,s.employee_id]);
     if(slots.has(slot))return false;
     slots.add(slot);
