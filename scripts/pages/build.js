@@ -11,6 +11,7 @@ const {demoProductionCounts}=require('./demo-production-counts');
 const {demoArticles,seedDemoArticles}=require('./demo-articles');
 const {demoLearning}=require('./demo-learning');
 const {demoArticleOrders,seedDemoArticlePlans}=require('./demo-article-orders');
+const {start:rosterStart,propose:proposeRoster}=require('./demo-shift-planning');
 const ROOT=path.resolve(__dirname,'../..');
 const DIST=path.join(ROOT,'dist-pages');
 function copyDir(dir){
@@ -141,6 +142,7 @@ function build(){
  for(const op of data.operations)op.machine=visibleName(op.machine);
  data.article_revisions=seedDemoArticles(data);
  seedDemoArticlePlans(data);
+ data.shift_assignments=data.departments.flatMap(d=>proposeRoster(data,d.id,rosterStart));
  const mock=`(()=>{const rows=${JSON.stringify(rows)},seed=${JSON.stringify(data)},workspace=window.FABOS_BROWSER_WORKSPACE,data=workspace.load()?.data||seed;
   const actors=${JSON.stringify(actors)},params=new URLSearchParams(location.search),requested=params.get('role');
   const role=['master','admin','lead','employee'].includes(requested)?requested:'admin';

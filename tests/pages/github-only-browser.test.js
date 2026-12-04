@@ -138,7 +138,9 @@ test('GitHub Pages fiction state survives browser tabs, saves and imports backup
    };
    const employeePage=await context.newPage();
    await checkEmployee(employeePage,target.id,/Spätschicht · 14:00–22:00/);
-   await checkEmployee(employeePage,other,/noch keine Schicht zugeteilt/);
+   await checkEmployee(employeePage,other,/Montag, 7. Dezember 2026/);
+   assert.equal(await employeePage.getByRole('row').filter({hasText:'Donnerstag, 3. Dezember 2026'}).count(),0,
+    'Another employee sees their own seeded shifts, not the manual booking for the target employee');
    await employeePage.goto(url+'/app.html?role=lead&department=FR');
    await employeePage.waitForFunction(()=>window.__FABOS_PAGES_READY);
    const scopedOp=await employeePage.evaluate(dept=>{

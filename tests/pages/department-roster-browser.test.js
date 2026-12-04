@@ -22,11 +22,28 @@ test('local roster fills each department without overwrites and survives a reloa
   browser=await chromium.launch({executablePath:process.env.HUMBEL_CHROMIUM_PATH||undefined,args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:390,height:844},locale:'de-DE',timezoneId:'Europe/Berlin'});
   const url='http://127.0.0.1:'+server.address().port;
+  const fresh=await browser.newPage({viewport:{width:390,height:844},locale:'de-DE',timezoneId:'Europe/Berlin'});
+  await fresh.goto(url+'/app.html?role=employee');
+  await fresh.waitForFunction(()=>window.__FABOS_PAGES_READY);
+  await fresh.getByRole('button',{name:'Start / Dashboard',exact:true}).click();
+  await fresh.getByRole('button',{name:'Meine Schichten',exact:true}).click();
+  await fresh.getByRole('row').filter({hasText:'Montag, 7. Dezember 2026'}).waitFor();
+  await fresh.evaluate(()=>{
+   const w=window.FABOS_BROWSER_WORKSPACE;
+   const existing=w.load()||{data:structuredClone(window.__FABOS_SHIFT_CONTEXT.seed),approved:[]};
+   existing.data.shift_assignments=[];w.save(existing);
+  });
+  await fresh.reload();
+  await fresh.waitForFunction(()=>window.__FABOS_PAGES_READY);
+  await fresh.getByRole('button',{name:'Start / Dashboard',exact:true}).click();
+  await fresh.getByRole('button',{name:'Meine Schichten',exact:true}).click();
+  await fresh.getByText('Dir wurde noch keine Schicht zugeteilt.',{exact:true}).waitFor();
+  await fresh.close();
   const open=async code=>{
    await page.goto(url+'/app.html?role=lead&department='+code);
    await page.waitForFunction(()=>window.__FABOS_PAGES_READY);
    await page.getByRole('button',{name:'Personalverwaltung',exact:true}).click();
-   await page.getByLabel('Planungstag').fill('2026-12-07');
+   await page.getByLabel('Planungstag').fill('2026-12-14');
   };
   for(const code of ['DR','FR','VZ','EN','HT','SL','QS','MO']){
    await open(code);
@@ -38,6 +55,10 @@ test('local roster fills each department without overwrites and survives a reloa
   await page.getByRole('button',{name:'Woche gleichmäßig belegen'}).click();
   await page.getByRole('status').filter({hasText:'Keine weiteren Schichten einzutragen.'}).waitFor();
   const data=await page.evaluate(()=>window.FABOS_BROWSER_WORKSPACE.load().data);
+  for(const date of ['2026-12-07','2026-12-14']){
+   const rows=data.shift_assignments.filter(s=>s.date===date);
+   assert.deepEqual(['early','late','night','day'].map(k=>rows.filter(s=>s.shift_key===k).length),[14,14,14,8]);
+  }
   const monday=data.shift_assignments.filter(s=>s.date==='2026-12-07');
   const counts=Object.fromEntries(['early','late','night','day'].map(k=>[k,monday.filter(s=>s.shift_key===k).length]));
   assert.deepEqual(counts,{early:14,late:14,night:14,day:8});
